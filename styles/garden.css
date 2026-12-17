@@ -18,10 +18,17 @@
 #garden[hidden] { display: none; }
 html.garden-on body { background: #2a1a14; }
 html.garden-live body { background: #c9a283; }
-html.garden-still body {
-  background: #3a2a20 url('../assets/garden/garden-wide.webp') center / cover fixed no-repeat;
-}
-@media (max-aspect-ratio: 4/5) { html.garden-still body { background-image: url('../assets/garden/garden-tall.webp'); } }
+/* the painted garden (still mode): a painting for the time of day, slowly drifting closer */
+html.garden-still body { background: #3a2a20; }
+#paint { position: fixed; inset: -3%; z-index: 0; pointer-events: none; background: #3a2a20 center / cover no-repeat;
+  animation: paintDrift 60s ease-in-out infinite alternate; }
+html:not(.garden-still) #paint { display: none; }
+html[data-paint=dusk] #paint, html[data-paint=dawn] #paint { background-image: url('../assets/painted/garden-dusk.webp'); background-position: 62% 50%; }
+html[data-paint=night] #paint { background-image: url('../assets/painted/garden-night.webp'); background-position: 62% 50%; }
+html[data-paint=rain] #paint { background-image: url('../assets/painted/garden-rain.webp'); background-position: 66% 50%; }
+@media (max-aspect-ratio: 4/5) { html[data-paint=dawn] #paint { background-image: url('../assets/painted/garden-dawn.webp'); background-position: 50% 40%; } }
+@keyframes paintDrift { from { transform: scale(1); } to { transform: scale(1.06) translate(-1%, -1%); } }
+@media (prefers-reduced-motion: reduce) { #paint { animation: none; } }
 html.garden-on #app { position: relative; z-index: 1; }
 /* a soft vignette so text panels always read against the scene */
 html.garden-on body::before {
@@ -82,13 +89,13 @@ html.garden-on .hero-title { font-family: var(--font-display); letter-spacing: .
   background: radial-gradient(circle at 50% 35%, #fbefd6 0%, #e9cf9e 55%, #b98d4c 100%);
   box-shadow: 0 0 0 3px var(--gold-leaf), 0 0 0 6px var(--lacquer), 0 6px 16px rgba(40, 18, 10, .35);
 }
-.mei.sage img { width: 118%; height: 118%; max-width: none; margin: -2% 0 0 -9%; object-fit: cover; object-position: 50% 0%; }
+.mei.sage img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 10%; display: block; }
 .bubble-name .bubble-alt { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--ink-faint); font-size: .8rem; }
 
 /* opponents' faces in the table headers */
 .sage-face { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; vertical-align: middle; margin-right: .35rem;
   background: radial-gradient(circle at 50% 30%, #fbefd6, #c9a56a); box-shadow: 0 0 0 2px var(--gold-leaf); }
-.sage-face img { width: 160%; height: 160%; margin: -6% 0 0 -30%; object-fit: cover; object-position: 50% 0; display: block; }
+.sage-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* ---------- play: the felt becomes a translucent cloth so the pavilion and players show through */
 html.garden-on body[data-screen=play] { background: transparent; }
@@ -290,3 +297,9 @@ html.garden-on .gal-section { background: var(--silk-glass, rgba(252,246,232,.92
   body:is([data-screen=learn], [data-screen=scoring], [data-screen=profile], [data-screen=settings], [data-screen=tiles]) .topbar h1 { white-space: normal; line-height: 1.1; text-overflow: clip; font-size: .98rem; text-align: center; }
 }
 @media (max-width: 560px) { .sh-banner-text h2 { font-size: 1.15rem; } .sh-banner-text p { font-size: .84rem; } }
+/* painted garden: a lighter cloth so the pavilion painting shows through the table */
+html.garden-still .table {
+  background: radial-gradient(ellipse at 50% 50%, rgba(31, 89, 69, .38) 0%, rgba(20, 61, 48, .55) 70%, rgba(14, 40, 32, .7) 100%);
+}
+html.garden-still .opp { background: rgba(14, 34, 26, .5); backdrop-filter: blur(3px); }
+html.garden-still .me { background: rgba(14, 34, 26, .55); backdrop-filter: blur(3px); }

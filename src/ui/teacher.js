@@ -1,6 +1,6 @@
-// Master Kong (孔子, Confucius): portrait stills rendered from his 3D model
-// (assets/portraits/confucius-<pose>.webp, made by dev/portrait.html) and the speech-bubble component.
-// Also the opponents' portraits (assets/portraits/<model>.webp).
+// Master Kong (孔子, Confucius): his painted portrait (assets/painted/bust-confucius.webp) and the
+// speech-bubble component. Also the opponents' painted faces (assets/painted/face-<model>.webp).
+// The older 3D-render stills (assets/portraits/) are kept for the 3D garden's dev pages.
 import { h, richText } from './dom.js';
 import { TEACHER } from '../learn/teacher.js';
 
@@ -10,12 +10,12 @@ export const POSE_IDS = Object.keys(TEACHER.poses);
 export function teacherPortrait(pose = 'smile', { size = 120 } = {}) {
   const p = POSE_IDS.includes(pose) ? pose : 'smile';
   return h('div.mei.sage', { style: { width: `${size}px`, height: `${size * 1.1}px` }, 'data-pose': p },
-    h('img', { src: `assets/portraits/confucius-${p}.webp`, alt: `${TEACHER.name} (${TEACHER.fullName})`, width: 280, height: 308, decoding: 'async', draggable: 'false' }));
+    h('img', { src: 'assets/painted/bust-confucius.webp', alt: `${TEACHER.name} (${TEACHER.fullName})`, width: 280, height: 308, decoding: 'async', draggable: 'false' }));
 }
 
 /** Portrait of an opponent by model id (laozi, zhuangzi, buddha). */
 export function playerPortrait(model, { size = 56, alt = '' } = {}) {
-  return `<span class="sage-face" style="width:${size}px;height:${size}px"><img src="assets/portraits/${model}.webp" alt="${alt}" decoding="async" draggable="false"></span>`;
+  return `<span class="sage-face" style="width:${size}px;height:${size}px"><img src="assets/painted/face-${model}.webp" alt="${alt}" decoding="async" draggable="false"></span>`;
 }
 
 /** Master Kong with a speech bubble. text uses lesson markup (**bold**, [[m5]]). */

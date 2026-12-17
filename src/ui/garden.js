@@ -1,5 +1,5 @@
 // Backdrop controller. Decides between the living 3D garden (src/ui/garden3d.js, loaded lazily),
-// a still picture of it (assets/garden/*.webp) for phones without WebGL or with "reduce motion",
+// a painted garden (assets/painted/garden-*.webp, by time of day) for phones, no WebGL or "reduce motion",
 // and plain silk. Every method is safe to call at any time; calls made before the 3D scene has
 // loaded are remembered and applied when it arrives.
 const state = { setting: 'auto', kind: 'none', ctl: null, loading: null, mode: 'home', opts: {}, failed: false, time: 'cycle', weather: 'auto' };
@@ -19,7 +19,25 @@ export function decide(setting) {
   if (setting === 'still') return 'still';
   if (!webglOK() || state.failed) return 'still';
   if (setting === 'on') return 'live';
+  // Auto: the painted garden on phones (light to download, easy on the battery), the living 3D garden on bigger screens
+  if (phone()) return 'still';
   return reducedMotion() ? 'still' : 'live';
+}
+function phone() { try { return matchMedia('(max-width: 760px)').matches; } catch { return false; } }
+
+/** Which painting fits the time and weather: 'dawn' | 'dusk' | 'night' | 'rain'. */
+export function paintMood(time = state.time, weather = state.weather, hour = new Date().getHours()) {
+  if (weather === 'rain') return 'rain';
+  const t = time === 'cycle' || time === 'real' || !time ? (hour >= 5 && hour < 16 ? 'day' : hour < 20 && hour >= 16 ? 'dusk' : 'night') : time;
+  return t === 'night' ? 'night' : t === 'golden' || t === 'dusk' ? 'dusk' : 'dawn';
+}
+let paintTimer = null;
+function paint(kind) {
+  const r = document.documentElement;
+  if (kind !== 'still') { delete r.dataset.paint; clearInterval(paintTimer); paintTimer = null; return; }
+  if (!document.getElementById('paint')) { const d = document.createElement('div'); d.id = 'paint'; d.setAttribute('aria-hidden', 'true'); document.body.prepend(d); }
+  r.dataset.paint = paintMood();
+  if (!paintTimer) paintTimer = setInterval(() => { r.dataset.paint = paintMood(); }, 10 * 60 * 1000);
 }
 
 function setClasses(kind) {
@@ -56,6 +74,7 @@ export function apply(setting = 'auto') {
   const kind = decide(setting);
   state.kind = kind;
   setClasses(kind);
+  paint(kind);
   const canvas = document.getElementById('garden');
   if (kind === 'live') { if (canvas) canvas.hidden = false; if (state.ctl) state.ctl.start(); else startLive(); }
   else { state.ctl?.stop(); if (canvas) canvas.hidden = true; }
@@ -76,6 +95,7 @@ export const current = () => state.kind;
 /** Time of day ('cycle' | 'real' | 'dawn' | 'day' | 'golden' | 'dusk' | 'night') and weather ('auto' | 'clear' | …). */
 export function atmosphere(time, weather, season) {
   if (time) state.time = time; if (weather) state.weather = weather; if (season) state.season = season;
+  if (state.kind === 'still') paint('still');
   if (state.ctl) { if (time) state.ctl.setTime(time); if (season) state.ctl.setSeason?.(season); if (weather) state.ctl.setWeather(weather); }
 }
 /** Live readings for the garden sounds. Without the 3D scene, follow the device clock with clear skies. */

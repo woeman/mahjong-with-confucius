@@ -66,7 +66,7 @@ export function oppHTML(view, p, sz, { showAll, state, thinking }) {
   }
   const melds = pl.melds.map((m) => meldHTML(m, sz.oppMeld)).join('');
   return `<section class="opp pos-${pos}${active ? ' is-turn' : ''}" data-p="${p}" aria-label="${esc(pl.name)}, ${WIND_EN[pl.seatWind]} seat">
-<div class="opp-head">${MODELS[p] ? playerPortrait(MODELS[p], { size: sz.phone ? 30 : 40, alt: esc(pl.name) }) : ''}${seatBadge(pl, active)}<span class="opp-name">${esc(sz.phone ? pl.name.replace(/^The /, '') : pl.name)}</span>${pl.isDealer ? '<span class="dealer" title="Dealer">莊</span>' : ''}<span class="opp-score">${pl.score}</span></div>
+<div class="opp-head">${MODELS[p] ? playerPortrait(MODELS[p], { size: sz.phone ? 36 : 44, alt: esc(pl.name) }) : ''}${seatBadge(pl, active)}<span class="opp-name">${esc(sz.phone ? pl.name.replace(/^The /, '') : pl.name)}</span>${pl.isDealer ? '<span class="dealer" title="Dealer">莊</span>' : ''}<span class="opp-score">${pl.score}</span></div>
 ${hand}
 <div class="opp-melds">${melds}${bonusHTML(pl.bonus, sz.oppMeld - 2, pl.seat)}</div>
 ${thinking ? '<div class="thinking"><i></i><i></i><i></i></div>' : ''}
