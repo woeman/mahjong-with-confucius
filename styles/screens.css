@@ -219,3 +219,33 @@ main.lesson { max-width: 900px; }
   .lp-actions > .btn:not(.btn-big) { flex: 1; }
 }
 .claim-choices .btn { flex: 1 1 140px; }
+
+/* ---------------------------------------------------------------- home: the next step, always above the fold */
+.home-start { margin: .9rem 0 0; display: grid; gap: .35rem; }
+.start-main {
+  display: flex; align-items: center; gap: .8rem; padding: 1rem 1.1rem; border-radius: 16px; text-decoration: none;
+  color: #fff8ea; background: linear-gradient(135deg, #2f6b52, #1f4d3a); border: 2px solid var(--gold-leaf, var(--gold));
+  box-shadow: 0 3px 0 #163a2b, var(--shadow-lg); transition: transform .1s;
+}
+.start-main:active { transform: translateY(2px); box-shadow: 0 1px 0 #163a2b, var(--shadow); }
+.start-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.start-title { font: 700 1.35rem var(--font-display); line-height: 1.2; }
+.start-title .zh { color: var(--gold-soft, #e9cf8e); font-size: 1rem; margin-left: .3rem; }
+.start-sub { font-size: .92rem; opacity: .92; margin-top: .15rem; }
+.start-arrow { font-size: 2.2rem; line-height: 1; color: var(--gold-soft, #e9cf8e); }
+.start-alt {
+  justify-self: end; font-size: .95rem; font-weight: 650; color: var(--cinnabar-deep); text-decoration: none;
+  padding: .35rem .8rem; border-radius: 999px; background: var(--silk-glass, rgba(252,246,232,.9)); border: 1px solid rgba(194,154,69,.6);
+}
+@media (max-width: 700px) { html.garden-on main.home { padding-top: max(12vh, 4.5rem); } }
+@media (max-width: 560px) {
+  .home-hero .hero-tiles { display: none; }
+  .home-hero { padding: .8rem .9rem; }
+  .hero-seal { width: 52px; height: 78px; font-size: 30px; }
+  .hero-title { font-size: 1.7rem; }
+}
+/* the quick start sits above the full course */
+.quick-list { margin-bottom: .4rem; }
+.quick-card { border: 2px solid var(--gold-leaf, var(--gold)) !important; }
+.quick-card .lesson-num { background: var(--jade, #2f6b52); color: #fff; }
+.course-title { margin: 1rem 0 .5rem; display: inline-block; padding: .25rem .9rem; border-radius: 999px; background: var(--silk-glass, rgba(252,246,232,.92)); border: 1px solid rgba(194,154,69,.6); font-size: 1.15rem; }

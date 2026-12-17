@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = {
   aiDelay: 600,            // ms per AI turn
   minFaan: 1,              // 1 while learning (fewer draws); Hong Kong tables usually play 3
   length: 'east',          // 'east' (one round) | 'full' (four rounds)
+  coach: 'auto',           // Master Kong marks his suggested move: 'auto' (first 3 games) | 'on' | 'off'
   difficulty: 'easy',      // default difficulty for all opponents
   sound: true,
   tileBack: 'jade',        // 'jade' | 'cinnabar'

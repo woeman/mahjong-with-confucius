@@ -23,6 +23,7 @@ export function render(main, _p, ctx) {
       h('section.card', {},
         h('h2.panel-title', { html: 'Game <span class="zh">遊戲</span>' }),
         row('Minimum faan to win', '1 is best while learning. Standard Hong Kong tables use 3.', seg('minFaan', [[0, '0'], [1, '1'], [3, '3']])),
+        row('Coach', 'Master Kong marks the tile he would throw and says what he would claim. Auto: for your first 3 games.', seg('coach', [['auto', 'Auto'], ['on', 'Always'], ['off', 'Off']])),
         row('Game length', 'East round only (4+ hands) or a full game of all four winds (16+ hands).', seg('length', [['east', 'East round'], ['full', 'Full game']])),
         row('Opponents', 'Default difficulty for new games.', seg('difficulty', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']])),
         row('Computer speed', 'How long each computer player takes per move.', seg('aiDelay', [[1100, 'Slow'], [600, 'Normal'], [250, 'Fast']])),

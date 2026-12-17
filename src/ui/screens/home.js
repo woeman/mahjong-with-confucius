@@ -6,13 +6,32 @@ import { applyArt, swapInArt } from '../art.js';
 import { rankName, rankInfo } from '../../profile/rank.js';
 import { loadLearn } from '../engine.js';
 import { SAYINGS } from '../../learn/sayings.js';
+import { loadSavedGame } from '../saved-game.js';
 const LOTUS = '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><g fill="none" stroke="#8e2318" stroke-width="2" stroke-linejoin="round"><path d="M24 10c-5 6-6 13 0 22 6-9 5-16 0-22z" fill="#f3b6c3"/><path d="M24 32c-9-2-15-8-16-16 7 1 12 6 16 16z" fill="#f6c9d2"/><path d="M24 32c9-2 15-8 16-16-7 1-12 6-16 16z" fill="#f6c9d2"/><path d="M6 36c8 4 28 4 36 0" stroke="#3f6f5a"/><path d="M10 40c6 2 22 2 28 0" stroke="#3f6f5a" opacity=".6"/></g></svg>';
+
+/** The one thing to do next, at the top of the screen: carry on a game, start learning, or play. */
+function nextStep(p, learn) {
+  const saved = loadSavedGame();
+  if (saved) return { href: '#/play', title: 'Continue your game', zh: '對局', sub: `Hand ${saved.hand || 1} · ${saved.cfg?.length === 'full' ? 'full game' : 'East round'} · it was saved on this device`, alt: null };
+  const L = p.lessons || {};
+  const quickDone = L['l00-quick']?.done, guidedDone = L['l12-first-game']?.done;
+  const anyDone = Object.values(L).some((l) => l.done);
+  if (!quickDone && !anyDone) {
+    return { href: `#/learn/l00-quick${L['l00-quick']?.at ? `/${L['l00-quick'].at}` : ''}`, title: L['l00-quick']?.at ? 'Carry on: quick start' : 'New to mahjong? Start here', zh: '開始',
+      sub: 'About 20 minutes with Master Kong, ending with a guided game. Then you\'re ready to play.',
+      alt: { href: '#/play', text: 'I know the rules — play now' } };
+  }
+  if (!guidedDone && learn?.LESSONS?.some((l) => l.id === 'l12-first-game')) {
+    return { href: '#/learn/l12-first-game', title: 'Next: your guided game', zh: '開枱', sub: 'Play a whole hand with Master Kong telling you every move.', alt: { href: '#/play', text: 'Skip it — play a game' } };
+  }
+  return { href: '#/play', title: 'Play a game', zh: '開局', sub: 'Three computer players are waiting. Tap Hint any time.', alt: { href: '#/learn', text: 'More lessons' } };
+}
 
 function greeting(p, lessonsDone, total) {
   const hr = new Date().getHours();
   const hello = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   const name = p.name && p.name !== 'Player' ? `, ${p.name}` : '';
-  if (!lessonsDone) return { pose: 'smile', text: `${hello}${name}! I am **Master Kong**, Confucius. Never played mahjong before? Wonderful. We will start from the very first tile. Tap **Learn**, and welcome to my garden.` };
+  if (!lessonsDone) return { pose: 'smile', text: `${hello}${name}! I am **Master Kong**, Confucius. Never played mahjong before? Wonderful. We will start from the very first tile. Tap **Start here**, and welcome to my garden.` };
   if (total && lessonsDone >= total) return { pose: 'cheer', text: `${hello}${name}! You've finished every lesson — now let's see you win a few hands. Tap **Play** when you're ready.` };
   return { pose: 'explain', text: `${hello}${name}! You've done **${lessonsDone}** lesson${lessonsDone === 1 ? '' : 's'} so far. Shall we carry on, or play a friendly game?` };
 }
@@ -23,7 +42,7 @@ export async function render(main, _params, ctx) {
   const p = ctx.store.load();
   const learn = await loadLearn();
   const total = learn?.LESSONS?.length || 0;
-  const done = Object.values(p.lessons || {}).filter((l) => l.done).length;
+  const done = (learn?.LESSONS || []).filter((l) => p.lessons?.[l.id]?.done).length;
   const g = greeting(p, done, total);
   const r = rankInfo(p.rank.index);
 
@@ -57,11 +76,21 @@ export async function render(main, _params, ctx) {
         h('span.menu-sub', {}, it.sub)),
       h('span.menu-arrow', { 'aria-hidden': 'true' }, '›'))));
 
+  const ns = nextStep(p, learn);
+  const start = h('section.home-start', { 'aria-label': 'What to do next' },
+    h('a.start-main', { href: ns.href },
+      h('span.start-text', {},
+        h('span.start-title', { html: `${ns.title} <span class="zh">${ns.zh}</span>` }),
+        h('span.start-sub', {}, ns.sub)),
+      h('span.start-arrow', { 'aria-hidden': 'true' }, '›')),
+    ns.alt ? h('a.start-alt', { href: ns.alt.href }, `${ns.alt.text} ›`) : null);
+
   const day = Math.floor(Date.now() / 86400000), say = SAYINGS[day % SAYINGS.length];
   main.append(hero,
+    start,
     h('div.home-greet', {}, meiSays(g.text, { pose: g.pose, size: 104 })),
-    h('figure.home-saying', {}, h('div.ink-foot', { html: inkMountainsSVG({ height: 70 }) }), h('p.zh', {}, say.zh), h('p', {}, say.en), h('figcaption', {}, `Saying of the day · ${say.who}, ${say.src}`)),
     menu,
+    h('figure.home-saying', {}, h('div.ink-foot', { html: inkMountainsSVG({ height: 70 }) }), h('p.zh', {}, say.zh), h('p', {}, say.en), h('figcaption', {}, `Saying of the day · ${say.who}, ${say.src}`)),
     h('div.ink-divider', { html: sealDividerSVG('和') }),
     h('footer.home-foot', {},
       h('a', { href: '#/tiles' }, 'Tile gallery 牌'), ' · ',

@@ -12,7 +12,26 @@ Plain web app (no build step, no dependencies), works on phones and desktops, of
   GitHub Pages (create a repo, upload the folder, Settings → Pages → deploy from main). Then open the address on the
   phone and choose "Add to Home Screen" (iPhone: Share → Add to Home Screen; Android: menu → Install app).
 - **One-file version:** `node assets/build-single.cjs` writes `dist/mahjong.html` with everything inlined (no offline install).
-- Tests: `node --test` (Node 22). 104 test groups covering rules, scoring, lessons, AI and rank, all passing.
+- Tests: `node --test` (Node 22). 108 test groups covering rules, scoring, lessons, AI, saved games and rank, all passing.
+
+## New in version 4: plays better, easier to start (17 December 2026)
+
+- **Bots fixed.** A maths bug made Normal and Hard play almost at random, so many hands ended in a draw. A second bug
+  meant Normal's deliberate "human" mistakes and most hint explanations never ran. Both are fixed.
+- **Levels retuned** (from thousands of simulated hands): Hard now beats Normal, Normal beats Easy. Easy also aims for
+  faan now, so an all-Easy table at 3 faan draws about 1 hand in 5 instead of half.
+- **Beginners start at 1 faan.** Profiles still on the old default of 3 move to 1 once; change it in Play or Settings.
+- **"Start here" at the top of the home screen.** It points to the next thing to do: the quick start, the guided game,
+  your saved game, or a new game.
+- **Quick start (初學):** one short lesson with the whole game in about 12 minutes, five puzzles, then the guided game.
+  The full 12-lesson course is still there.
+- **Coach mode:** for your first 3 games Master Kong marks the tile he would throw and says what he would claim, with
+  the reason. Settings → Coach: Auto / Always / Off.
+- **"How close am I?" meter** under your name: four marks fill up as you get closer, and once you're ready it shows the tiles that would win.
+- **Better hints:** they now give real reasons ("you have only one Red Dragon…", "after this you're 2 steps from ready").
+- **Saved games:** a game in progress is saved on the device after every move, so a reload or a phone closing the app no
+  longer loses it. Home shows "Continue your game".
+- **Phone toolbar labels:** Hint, Why?, Show all, Music and Options now have words under the icons.
 
 ## New in version 3: the garden comes alive (overnight build)
 
@@ -150,9 +169,7 @@ Sparrow's Nest and MahjongTime. Where sources disagree:
 
 ## What's rough
 
-- **Lots of draws at 3 faan.** Computer players reach the minimum less often than people do, so 35–45% of hands end in a
-  draw (fewer at 1 faan). Hard players are cautious; Normal is the livelier opponent.
-- A game in progress lives in memory: reloading the page loses it (progress, rank and history are saved).
+- Draws still happen at 3 faan (about 1 hand in 10 with Normal players, 1 in 5 with Easy). At 1 faan they're rare.
 - On the play screen the table panels cover part of the 3D players; their faces are also shown in each
   player's header.
 - The seated pose is set in code over the models' idle animation; from some angles hands and robes clip a little.
@@ -166,7 +183,7 @@ Sparrow's Nest and MahjongTime. Where sources disagree:
 
 ## Questions for you
 
-1. Minimum faan for family games: keep 3 (standard) or default to 1 while you learn?
+1. Minimum faan: games now start at 1 while you learn (decided 17 Dec 2026). Say if you want 3 back as the default.
 2. Payment on a discard win: discarder pays all (current), or discarder pays double and others single?
 3. Should seven pairs (七對子) be allowed as a house rule?
 4. Do you want Riichi next, or more polish on HK first (saved games, liability rules)?

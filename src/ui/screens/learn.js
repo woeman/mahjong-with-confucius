@@ -73,11 +73,25 @@ async function renderList(main, ctx, learn) {
   }
   const done = lessons.filter((l) => p.lessons[l.id]?.done).length;
   const nextIdx = lessons.findIndex((l) => !p.lessons[l.id]?.done);
+  const Q = learn.QUICK_START;
+  const qs = Q ? p.lessons[Q.id] || {} : {};
+  const quick = Q ? h('a.lesson-card.quick-card', { href: `#/learn/${Q.id}`, class: qs.done ? 'done' : done === 0 ? 'next' : '' },
+    h('span.lesson-ink', { html: lessonArtSVG(1, 78) }),
+    h('span.lesson-num', { html: qs.done ? ICONS.tick : '★' }),
+    h('div', {},
+      h('h3', { html: `${esc(Q.title)} <span class="zh">${esc(Q.zh)}</span>` }),
+      h('p', {}, Q.summary)),
+    h('div.lesson-meta', {},
+      h('div', {}, `${Q.minutes} min + game`),
+      qs.done ? h('span.chip.jade', {}, 'Done') : qs.at ? h('span.chip', {}, 'Started') : h('span.chip.red', {}, 'Start here'))) : null;
   main.append(
     h('div.learn-head', {},
-      meiSays(done === 0 ? 'Start with **Lesson 1** — each lesson takes about ten minutes, with little puzzles to practise. You can do them in any order, and repeat them as often as you like.'
+      meiSays(done === 0 ? (qs.done ? 'You\'ve done the quick start. Now play the **guided game** (Lesson 12), or take the full course from **Lesson 1** to learn every detail. Each lesson takes about ten minutes.'
+        : 'New to mahjong? Try the **quick start**: about 20 minutes, including a guided game, and you\'re ready to play. Or take the full course from **Lesson 1**, about ten minutes a lesson.')
         : done === lessons.length ? 'Every lesson done — I\'m so proud! Repeat any lesson whenever you like, or go and **play**.'
           : `You've finished **${done}** of ${lessons.length} lessons. Next up: **${esc(lessons[nextIdx].title)}**.`, { pose: done ? 'proud' : 'smile', size: 92, compact: true })),
+    quick ? h('div.lesson-list.quick-list', {}, quick) : null,
+    quick ? h('h2.panel-title.course-title', { html: 'The full course <span class="zh">課程</span>' }) : null,
     h('div.lp-progress', { 'aria-label': `${done} of ${lessons.length} lessons complete` },
       h('span', {}, `${done} / ${lessons.length} done`), h('div.progress', {}, h('i', { style: { width: `${(100 * done) / lessons.length}%` } }))),
     h('div.lesson-list', {}, lessons.map((l, i) => {
@@ -110,11 +124,14 @@ const LESSON_SAYING = [0, 1, 2, 9, 4, 10, 11, 8, 7, 5, 6, 3];
 // ------------------------------------------------------------ player
 async function renderLesson(main, ctx, learn, lessonId, startAt) {
   const lessons = learn?.LESSONS || [];
-  const idx = lessons.findIndex((l) => l.id === lessonId);
-  const lesson = lessons[idx];
+  const isQuick = !!learn?.QUICK_START && lessonId === learn.QUICK_START.id;
+  const idx = isQuick ? -1 : lessons.findIndex((l) => l.id === lessonId);
+  const lesson = isQuick ? learn.QUICK_START : lessons[idx];
   if (!lesson) { ctx.navigate('#/learn'); return; }
   main.classList.add('lesson');
-  ctx.setBar({ title: `Lesson ${lesson.number ?? idx + 1}`, zh: lesson.zh?.split(' ')[0] || '', back: '#/learn' });
+  const lessonName = isQuick ? 'Quick start' : `Lesson ${lesson.number ?? idx + 1}`;
+  const artNo = isQuick ? 1 : lesson.number ?? idx + 1;
+  ctx.setBar({ title: lessonName, zh: lesson.zh?.split(' ')[0] || '', back: '#/learn' });
 
   // flat sequence: intro, steps…, practice divider, practice…, end
   const seq = [{ kind: 'intro' }, ...lesson.steps.map((s) => ({ kind: 'step', step: s })),
@@ -152,9 +169,9 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
     bar.firstChild.style.width = `${(100 * pos) / nSteps}%`;
     stage.replaceChildren();
     if (item.kind === 'intro') {
-      stage.append(meiSays(`Lesson ${lesson.number ?? idx + 1}: **${lesson.title}**. ${lesson.summary || ''}`, { pose: 'smile' }),
+      stage.append(meiSays(`${isQuick ? '' : `${lessonName}: `}**${lesson.title}**. ${lesson.summary || ''}`, { pose: 'smile' }),
         h('div.card.lattice.lesson-intro', {},
-          h('div.lesson-intro-ink', { html: lessonArtSVG(lesson.number ?? idx + 1, 110) }),
+          h('div.lesson-intro-ink', { html: lessonArtSVG(artNo, 110) }),
           h('h2', { html: `${esc(lesson.title)} ${lesson.zh ? `<span class="zh" style="color:var(--cinnabar)">${esc(lesson.zh)}</span>` : ''}` }),
           lesson.minutes ? h('p.muted', {}, `About ${lesson.minutes} minutes · ${lesson.steps.length} steps · ${lesson.practice?.length || 0} practice puzzles`) : null,
           lesson.objectives?.length ? h('div', {}, h('b', {}, 'In this lesson you will:'), h('ul', {}, lesson.objectives.map((o) => h('li', { html: richText(o) })))) : null),
@@ -171,18 +188,18 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
       ctx.store.markLesson(lesson.id, { done: true, at: 0, completedAt: new Date().toISOString(), score: puzzles ? `${firstTry}/${puzzles}` : undefined });
       if (puzzles) ctx.store.update((p) => { p.stats.puzzlesRight = (p.stats.puzzlesRight || 0) + firstTry; return p; });
       if (!wasDone) ctx.sound.win();
-      const nextLesson = lessons[idx + 1];
+      const nextLesson = isQuick ? lessons.find((l) => l.id === learn.QUICK_START_NEXT) : lessons[idx + 1];
       stage.append(h('div.lesson-finish', {}, h('div.petals', { html: Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i * 0.37) % 3}s;--s:${0.7 + (i % 4) * 0.15}"></i>`).join('') }),
         h('div.lf-seal', { html: sealSVG('成', 72) }), h('div.lf-plum', { html: plumBranchSVG({ width: 220 }) }),
-        h('div.lf-ink', { html: lessonArtSVG(lesson.number ?? idx + 1, 96) })),
-        meiSays(`Well done — that's **Lesson ${lesson.number ?? idx + 1}** finished!${puzzles ? ` You got **${firstTry} of ${puzzles}** puzzles right first time.` : ''}`, { pose: 'cheer' }),
+        h('div.lf-ink', { html: lessonArtSVG(artNo, 96) })),
+        meiSays(`Well done — that's **${isQuick ? 'the quick start' : lessonName}** finished!${puzzles ? ` You got **${firstTry} of ${puzzles}** puzzles right first time.` : ''}`, { pose: 'cheer' }),
         lesson.recap?.length ? h('div.card.lattice.lesson-end', {}, h('h3', {}, 'Remember'), h('ul', {}, lesson.recap.map((r) => h('li', { html: richText(r) })))) : null,
-        (() => { const sy = SAYINGS[LESSON_SAYING[(lesson.number ?? idx + 1) - 1] ?? 0]; return sy ? h('figure.home-saying.lesson-saying', {}, h('p.zh', {}, sy.zh), h('p', {}, sy.en), h('figcaption', {}, `${sy.who}, ${sy.src}`)) : null; })(),
+        (() => { const sy = SAYINGS[LESSON_SAYING[artNo - 1] ?? 0]; return sy ? h('figure.home-saying.lesson-saying', {}, h('p.zh', {}, sy.zh), h('p', {}, sy.en), h('figcaption', {}, `${sy.who}, ${sy.src}`)) : null; })(),
         h('div.lp-actions', {},
           h('button.btn', { type: 'button', onclick: () => go(0) }, 'Repeat lesson'),
           h('span.grow'),
           h('a.btn', { href: '#/learn' }, 'All lessons'),
-          nextLesson ? h('a.btn.btn-primary.btn-big', { href: `#/learn/${encodeURIComponent(nextLesson.id)}` }, `Next: ${nextLesson.title} ›`)
+          nextLesson ? h('a.btn.btn-primary.btn-big', { href: `#/learn/${encodeURIComponent(nextLesson.id)}` }, `Next: ${isQuick ? 'play a guided game' : nextLesson.title} ›`)
             : h('a.btn.btn-primary.btn-big', { href: '#/play' }, 'Play a game ›')));
       return;
     }

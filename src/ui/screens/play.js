@@ -11,6 +11,7 @@ import { nameOf, describe, sortKinds } from '../../engine/tiles.js';
 import { billEl } from './learn.js';
 import { showMeaning } from '../meaning.js';
 import * as garden from '../garden.js';
+import { saveGame, loadSavedGame, clearSavedGame, replaySavedGame } from '../saved-game.js';
 
 const HUMAN = 0;
 // The three opponents are philosophers from the "three teachings" (三教) of Chinese tradition.
@@ -62,7 +63,7 @@ function renderSetup(main, ctx) {
       h('details', {}, h('summary', { style: { cursor: 'pointer', fontWeight: 650, padding: '.4rem 0' } }, 'Set each opponent separately'), perOpp),
       h('div.set-row', {}, h('div.lbl', { html: '<b>Game length</b><span>East round: at least 4 hands (about 20–30 min). Full game: all four winds, 16+ hands.</span>' }),
         seg([['east', 'East round'], ['full', 'Full game']], () => cfg.length, (v) => { cfg.length = v; })),
-      h('div.set-row', {}, h('div.lbl', { html: '<b>Minimum faan to win</b><span>Start at 1 while you learn: almost any complete hand wins. Real Hong Kong tables usually need 3 — move up when you're ready.</span>' }),
+      h('div.set-row', {}, h('div.lbl', { html: '<b>Minimum faan to win</b><span>Start at 1 while you learn: almost any complete hand wins. Real Hong Kong tables usually need 3 — move up when you are ready.</span>' }),
         seg([[0, '0'], [1, '1'], [3, '3']], () => cfg.minFaan, (v) => { cfg.minFaan = v; })),
       h('label.switch.set-row', {}, h('span.lbl', { html: '<b>Training: show all tiles</b><span>See everyone\'s hands and the next tiles in the wall. Great for learning — games with this on don\'t count for rank.</span>' }),
         (() => { const i = h('input', { type: 'checkbox' }); i.checked = cfg.showAll; i.onchange = () => { cfg.showAll = i.checked; }; return i; })()),
@@ -82,7 +83,38 @@ async function newGame(cfg, ctx) {
     ...OPPONENTS.map((o) => ({ name: o.name, kind: 'ai' }))];
   const game = engine.createGame({ rules: engine.HK_RULES, seed, players, options: { minFaan: cfg.minFaan, length: cfg.length } });
   const bots = [null, ...cfg.diffs.map((d, i) => ai.createAI(d, { seed: seed + i + 1 }))];
-  session = { game, engine, ai, bots, cfg, seq: 0, log: [], finished: false, showAll: cfg.showAll, trainingUsed: cfg.showAll, statsDoneFor: 0 };
+  clearSavedGame();
+  session = { game, engine, ai, bots, cfg, seed, players, actions: [], seq: 0, log: [], finished: false, showAll: cfg.showAll, trainingUsed: cfg.showAll, statsDoneFor: 0 };
+  persist(session);
+  return session;
+}
+
+/** Keep the running game on the device after every move (not guided games). */
+function persist(S) {
+  if (!S || S.guide || S.finished) return;
+  saveGame({ seed: S.seed, players: S.players, cfg: S.cfg, actions: S.actions, showAll: S.showAll, trainingUsed: S.trainingUsed,
+    statsDoneFor: S.statsDoneFor, hand: S.game.state.handNumber });
+}
+
+/** Pick up a game saved on this device (after a reload, or the phone closing the app). */
+async function resumeGame(saved) {
+  const engine = await loadEngine();
+  const ai = await loadAI();
+  const game = replaySavedGame(engine, saved);
+  if (!game) { clearSavedGame(); return null; }
+  const bots = [null, ...saved.cfg.diffs.map((d, i) => ai.createAI(d, { seed: saved.seed + i + 1 + saved.actions.length }))];
+  const evs = game.eventsFor ? game.eventsFor(HUMAN, 0) : game.events;
+  let handNo = 1;
+  const log = [];
+  for (const e of evs) {
+    if (e.type === 'deal') handNo = e.hand ?? handNo;
+    if (e.type === 'hand' && e.player !== HUMAN) continue;
+    log.push({ seq: e.seq, type: e.type, player: e.player, text: e.text, hand: handNo });
+  }
+  log.push({ type: 'note', text: '**Master Kong:** Welcome back! Your game was saved on this device, so we carry on where you left off.', hand: game.state.handNumber });
+  session = { game, engine, ai, bots, cfg: saved.cfg, seed: saved.seed, players: saved.players, actions: saved.actions,
+    seq: game.events.length, log, finished: false, showAll: !!saved.showAll, trainingUsed: !!saved.trainingUsed,
+    statsDoneFor: saved.statsDoneFor || 0, resumed: true };
   return session;
 }
 
@@ -160,7 +192,7 @@ function renderTable(main, ctx) {
     h('div.pb-title', { html: '<span class="zh">麻雀</span>' }),
     h('button.pb-btn', { type: 'button', onclick: () => showHint(), 'data-ui': 'hintButton', html: `${ICONS.hint}<span class="pb-l">Hint</span>` }),
     h('button.pb-btn', { type: 'button', onclick: () => openLog(), html: `${ICONS.why}<span class="pb-l">Why?</span>` }),
-    h('button.pb-btn', { type: 'button', 'aria-pressed': String(S.showAll), onclick: (e) => { S.showAll = !S.showAll; if (S.showAll) S.trainingUsed = true; e.currentTarget.setAttribute('aria-pressed', String(S.showAll)); draw(); toast(S.showAll ? 'Training view: all tiles shown (this game won\'t count for rank)' : 'Opponents\' tiles hidden again'); }, html: `${ICONS.eye}<span class="pb-l">Show all</span>` }),
+    h('button.pb-btn', { type: 'button', 'aria-pressed': String(S.showAll), onclick: (e) => { S.showAll = !S.showAll; if (S.showAll) S.trainingUsed = true; persist(S); e.currentTarget.setAttribute('aria-pressed', String(S.showAll)); draw(); toast(S.showAll ? 'Training view: all tiles shown (this game won\'t count for rank)' : 'Opponents\' tiles hidden again'); }, html: `${ICONS.eye}<span class="pb-l">Show all</span>` }),
     h('button.pb-btn', { type: 'button', 'aria-label': 'Music and garden', onclick: (e) => { e.stopPropagation(); document.dispatchEvent(new CustomEvent('music:toggle')); }, html: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 18.5a2.5 2.5 0 1 1-2.5-2.5c.36 0 .7.07 1 .2V5.6l11-2.4v12.3a2.5 2.5 0 1 1-2.5-2.5c.36 0 .7.07 1 .2V7.3L9 8.9z"/></svg><span class="pb-l">Music</span>` }),
     h('button.pb-btn', { type: 'button', onclick: () => tableMenu(), 'data-ui': 'menu', html: `${ICONS.menu}<span class="pb-l">Options</span>` }));
   const table = h('div.table', { dataset: { anim: ctx.store.load().settings.animSpeed } });
@@ -186,14 +218,74 @@ function renderTable(main, ctx) {
     const last = view.lastDiscard?.tile?.id ?? null;
     const st = S.showAll ? game.state : null;
     const thinking = thinkingOf();
+    const cAdv = view.phase === 'turn' && view.turn === HUMAN ? coachAdvice() : null;
+    if (cAdv?.action.type === 'discard' && hintId == null) hintId = cAdv.action.tileId;
     table.innerHTML = [1, 2, 3].map((r) => oppHTML(view, (HUMAN + r) % 4, sz, { showAll: S.showAll, state: st, thinking: thinking === (HUMAN + r) % 4 })).join('')
       + pondHTML(view, sz, { lastId: last, animId, showAll: S.showAll, state: st })
       + meHTML(view, sz, { selectedId, drawnAnim, hintId, legalKongIds: kongIds });
+    const meInfo = table.querySelector('.me .me-info');
+    if (meInfo) { const m = meterEl(view); if (m) meInfo.after(m); }
     table.classList.toggle('phone', sz.phone);
     table.style.setProperty('--pt', `${sz.pond}px`);
     animId = null; drawnAnim = null;
     drawActions(view, legal);
     if (G?.current?.ui?.point) wrap.querySelectorAll(`[data-ui="${G.current.ui.point}"]`).forEach((el) => el.classList.add('ui-glow'));
+  }
+
+  /** "How close am I?": distance from ready (one tile from winning), and the winning tiles once ready. */
+  // ---- coach: for the first few games Master Kong marks the move he would make, without being asked
+  const COACH_GAMES = 3;
+  function coachOn() {
+    if (G) return false;
+    const p = ctx.store.load();
+    const c = p.settings.coach || 'auto';
+    return c === 'on' || (c === 'auto' && (p.stats.games || 0) < COACH_GAMES);
+  }
+  let coach = null; // { key, action, reason }
+  function coachAdvice() {
+    if (!coachOn()) return null;
+    const v = game.view(HUMAN);
+    const legal = game.legalActions(HUMAN);
+    if (legal.length < 2) return null;
+    const key = `${game.events.length}`;
+    if (coach?.key === key) return coach;
+    let res = null;
+    try { res = S.ai.hint(v, legal, rules); } catch { res = null; }
+    coach = res ? { key, action: res.action, reason: res.reasons?.[0] || '' } : null;
+    return coach;
+  }
+
+  let meterCache = { key: '', n: 0, text: '' };
+  function meterEl(view) {
+    if (!['turn', 'claim'].includes(view.phase)) return null;
+    const me = view.players[HUMAN];
+    const kinds = view.hand.map((x) => x.kind);
+    const melds = me.melds.map((m) => ({ type: m.type, kinds: m.kinds, concealed: !!m.concealed }));
+    const key = kinds.slice().sort().join() + '|' + melds.length;
+    if (meterCache.key !== key) {
+      let n = 0, text = '';
+      try {
+        if (kinds.length % 3 === 2) {
+          if (engine.isWinningHand(kinds, melds, rules)) { n = -1; text = '**Your hand is complete!**'; } else {
+            let best = 9;
+            for (const k of new Set(kinds)) { const rest = kinds.slice(); rest.splice(rest.indexOf(k), 1); best = Math.min(best, engine.shanten(rest, melds, rules)); }
+            n = best;
+            text = best === 0 ? '**Throw the right tile and you\'re ready** (one tile from winning)' : `After a good discard: **${best} ${best === 1 ? 'step' : 'steps'} from ready**`;
+          }
+        } else {
+          n = engine.shanten(kinds, melds, rules);
+          if (n === 0) {
+            const w = engine.waits(kinds, melds, rules);
+            text = `**Ready!** Waiting for ${w.length ? w.map((k) => `[[${k}]]`).join('') : 'a tile that is all used up'}`;
+          } else text = `**${n} ${n === 1 ? 'step' : 'steps'} from ready**`;
+        }
+      } catch { text = ''; }
+      meterCache = { key, n, text };
+    }
+    if (!meterCache.text) return null;
+    const el = h('button.meter', { type: 'button', title: 'How close am I?', onclick: () => modal(meiSays('**How close am I?** Each step is one tile you still need to swap for a better one. When all four marks are lit you are **ready**: one tile away from winning, and I show you which tiles would win. Keep your hand flexible and the steps go quickly!', { pose: 'explain' }), { title: 'How close am I?' }) });
+    el.innerHTML = `<span class="pips" aria-hidden="true">${[3, 2, 1, 0].map((i) => `<i class="${meterCache.n <= i ? 'on' : ''}"></i>`).join('')}</span><span class="meter-text">${richText(meterCache.text, { tileSize: 18 })}</span>`;
+    return el;
   }
 
   function say(m, { wait = false, pose } = {}) {
@@ -240,7 +332,12 @@ function renderTable(main, ctx) {
       actions.append(h('button.btn.btn-small.why-win', { type: 'button', onclick: () => modal(meiSays(why.reason, { pose: 'thinking' }), { title: 'Why can\'t I win?' }) }, 'Complete — but why can\'t I win?'));
     }
     actions.append(h('span.grow'),
-      h('span.act-hint', {}, sel ? `Selected: ${nameOf(sel.kind)}` : 'Your turn — tap a tile to discard'),
+      (() => {
+        const c = coach && coach.key === `${game.events.length}` && coachOn() ? coach : null;
+        if (sel || !c) return h('span.act-hint', {}, sel ? `Selected: ${nameOf(sel.kind)}${c?.action.type === 'discard' && c.action.tileId === sel.id ? ' — Master Kong agrees' : ''}` : 'Your turn — tap a tile to discard');
+        const what = c.action.type === 'discard' ? `Master Kong would throw the ${nameOf(c.action.kind)} (marked)` : c.action.type === 'win' ? 'Master Kong says: declare your win!' : `Master Kong would ${c.action.type}`;
+        return h('button.act-hint.coach-line', { type: 'button', onclick: () => showHint() }, `${what} · Why? ›`);
+      })(),
       h('button.btn.btn-primary.btn-big', { type: 'button', 'data-ui': 'discardButton', disabled: !sel, onclick: () => sel && discard(sel.id) }, 'Discard'));
   }
 
@@ -342,8 +439,10 @@ function renderTable(main, ctx) {
       ctx.sound.bad();
       return false;
     }
+    if (p === HUMAN && !game.legalActions(HUMAN).length) return false; // a stale button, e.g. a double tap on Win
     if (G && p === HUMAN) { G.consumeHuman(); G.current = null; banner.classList.add('hidden'); }
     try { game.act(p, action); } catch (e) { console.error(e); toast(e.message.split(' — ').pop(), { tone: 'bad', ms: 4000 }); return false; }
+    if (!G && S.actions) { S.actions.push([p, action]); persist(S); }
     if (p === HUMAN) { selectedId = null; hintId = null; claimPanel.classList.add('hidden'); wrap.classList.remove('claiming'); }
     processEvents();
     draw();
@@ -442,6 +541,13 @@ function renderTable(main, ctx) {
         h('div', {},
           h('div.claim-title', { html: `${esc(from.name)} <span class="muted">(${where})</span> discarded <b>${esc(nameOf(k))}</b> <span class="zh">${describe(k).zh}</span>` }),
           h('div.claim-explain', { html: explain.map((x) => richText(x)).join('<br>') }))),
+      (() => {
+        const c = coachAdvice();
+        if (!c) return null;
+        const a = c.action;
+        const verb = a.type === 'pass' ? 'pass on this one' : a.type === 'win' ? 'win with it!' : `${a.type} it`;
+        return h('div.claim-coach', { html: richText(`**Master Kong would ${verb}** ${c.reason ? `— ${c.reason}` : ''}`) });
+      })(),
       h('div.claim-btns', {}, btns),
       h('div.claim-foot', {}, h('button.btn.btn-small.btn-quiet', { type: 'button', onclick: () => showHint(), html: `${ICONS.hint} What would Master Kong do?` })));
     claimPanel.classList.remove('hidden');
@@ -492,7 +598,7 @@ function renderTable(main, ctx) {
       h('div.btn-row', { style: { marginTop: '.8rem' } },
         h('a.btn', { href: '#/scoring/reference', onclick: () => m.close() }, 'Scoring hands'),
         h('a.btn', { href: '#/tiles', onclick: () => m.close() }, 'Tile gallery'),
-        h('button.btn.btn-primary', { type: 'button', onclick: () => { m.close(); if (confirm('Abandon this game and set up a new one?')) { session = null; ctx.navigate('#/play'); } } }, 'New game…'))),
+        h('button.btn.btn-primary', { type: 'button', onclick: () => { m.close(); if (confirm('Abandon this game and set up a new one?')) { session = null; clearSavedGame(); ctx.navigate('#/play'); } } }, 'New game…'))),
     { title: 'Table options' });
   }
 
@@ -544,6 +650,7 @@ function renderTable(main, ctx) {
   function showGameEnd() {
     if (document.querySelector('.modal-back.in')) return;
     S.finished = true;
+    clearSavedGame();
     const st = game.state;
     const ranking = st.final?.ranking || [0, 1, 2, 3].sort((a, b) => st.scores[b] - st.scores[a]);
     const placement = ranking.indexOf(HUMAN) + 1;
@@ -590,7 +697,8 @@ export async function render(main, params, ctx) {
     return renderTable(main, ctx);
   }
   if (session?.guide) session = null; // leaving a guided game for normal play
-  if (params[0] === 'new') session = null;
+  if (params[0] === 'new') { session = null; clearSavedGame(); }
+  if (!session) { const saved = loadSavedGame(); if (saved) await resumeGame(saved); }
   if (session && !session.finished && params[0] !== 'setup') return renderTable(main, ctx);
   renderSetup(main, ctx);
   return () => {};
