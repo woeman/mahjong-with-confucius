@@ -1,0 +1,11 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas><script type="module">
+import { createGarden } from '../src/ui/garden3d.js';
+const q = new URLSearchParams(location.search);
+const g = await createGarden(document.getElementById('c'), { base: '../', quality: q.get('q') || 'high' });
+if (q.get('time')) g.setTime(q.get('time'));
+if (q.get('season')) g.setSeason(q.get('season'));
+if (q.get('weather')) g.setWeather(q.get('weather'));
+if (q.get('hour')) { g.atmosphere.hour = Number(q.get('hour')); g.setTime('fixed'); }
+await g.setMode(q.get('mode') || 'home', { cast: ['laozi', 'zhuangzi', 'buddha'] });
+g.jump(); window.G = g; setTimeout(() => { window.DONE = true; }, Number(q.get('wait') || 2500));
+</script></body></html>

@@ -1,1 +1,32 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>麻雀 Mahjong with Confucius</title>
+  <meta name="description" content="Learn and play Hong Kong mahjong, step by step, with Master Kong (Confucius) in a garden pavilion.">
+  <meta name="theme-color" content="#5b2c20">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mahjong">
+  <link rel="preload" href="assets/fonts/mj-serif-tc.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/screens.css">
+  <link rel="stylesheet" href="styles/play.css">
+  <link rel="stylesheet" href="styles/garden.css">
+</head>
+<body>
+  <div id="app">
+    <main class="screen splash" style="display:grid;place-items:center;align-content:center;gap:1rem;min-height:80vh;text-align:center">
+      <svg viewBox="0 0 64 88" width="64" height="88" aria-hidden="true"><rect x="2" y="2" width="60" height="84" rx="10" fill="#a8352c"/><rect x="7" y="7" width="50" height="74" rx="6" fill="none" stroke="#f3e6c8" stroke-width="1.5"/><text x="32" y="40" font-size="26" text-anchor="middle" fill="#f3e6c8" font-family="'MJ Serif TC',serif" font-weight="800">麻</text><text x="32" y="70" font-size="26" text-anchor="middle" fill="#f3e6c8" font-family="'MJ Serif TC',serif" font-weight="800">雀</text></svg>
+      <p class="muted" style="margin:0;letter-spacing:.2em">Opening the garden gate…</p>
+    </main>
+  </div>
+  <noscript><p style="padding:2rem">This app needs JavaScript turned on.</p></noscript>
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

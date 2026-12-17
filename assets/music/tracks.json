@@ -1,0 +1,95 @@
+{
+  "about": "Recorded tracks for the music player. Each file is optional: tracks whose file is missing are shown greyed out. Made with Suno for Will's family (the songs are in Will's Suno library; download each as MP3 from its song page and save it here under the exact file name).",
+  "tracks": [
+    {
+      "id": "lotus-1",
+      "file": "moon-over-the-lotus-pond-1.mp3",
+      "title": "Moon over the Lotus Pond",
+      "zh": "荷塘月色",
+      "instrument": "guzheng",
+      "suno": "https://suno.com/song/f4fd9fa2-f2b7-4fc6-ae83-39da54e3a57c",
+      "present": false
+    },
+    {
+      "id": "lotus-2",
+      "file": "moon-over-the-lotus-pond-2.mp3",
+      "title": "Moon over the Lotus Pond II",
+      "zh": "荷塘月色・二",
+      "instrument": "guzheng",
+      "suno": "https://suno.com/song/7e157922-bac8-4fc8-82dc-fe2317ba14be",
+      "present": false
+    },
+    {
+      "id": "mist-1",
+      "file": "morning-mist-on-the-willows-1.mp3",
+      "title": "Morning Mist on the Willows",
+      "zh": "柳岸晨霧",
+      "instrument": "dizi and guzheng",
+      "suno": "https://suno.com/song/29f12fa3-c7d3-47fc-8c3f-2bf393139fa7",
+      "present": false
+    },
+    {
+      "id": "mist-2",
+      "file": "morning-mist-on-the-willows-2.mp3",
+      "title": "Morning Mist on the Willows II",
+      "zh": "柳岸晨霧・二",
+      "instrument": "dizi and guzheng",
+      "suno": "https://suno.com/song/d3f92dea-316d-4d71-b598-30aa3057746b",
+      "present": false
+    },
+    {
+      "id": "tea-1",
+      "file": "tea-with-the-master-1.mp3",
+      "title": "Tea with the Master",
+      "zh": "與夫子品茶",
+      "instrument": "guqin",
+      "suno": "https://suno.com/song/e37daadd-9a1f-43c8-9086-39409cc3584d",
+      "present": false
+    },
+    {
+      "id": "tea-2",
+      "file": "tea-with-the-master-2.mp3",
+      "title": "Tea with the Master II",
+      "zh": "與夫子品茶・二",
+      "instrument": "guqin",
+      "suno": "https://suno.com/song/232084a4-e562-42c9-bf20-378ab95b986c",
+      "present": false
+    },
+    {
+      "id": "willow-1",
+      "file": "willow-breeze-1.mp3",
+      "title": "Willow Breeze",
+      "zh": "柳風",
+      "instrument": "erhu and guzheng",
+      "suno": "https://suno.com/song/31506a41-cf08-4164-9744-6e7f1afe09d3",
+      "present": false
+    },
+    {
+      "id": "willow-2",
+      "file": "willow-breeze-2.mp3",
+      "title": "Willow Breeze II",
+      "zh": "柳風・二",
+      "instrument": "erhu and guzheng",
+      "suno": "https://suno.com/song/f0927243-a19a-480b-bf61-d9ee930b97e7",
+      "present": false
+    },
+    {
+      "id": "lantern-1",
+      "file": "lanterns-at-night-1.mp3",
+      "title": "Lanterns at Night",
+      "zh": "燈夜",
+      "instrument": "pipa and xiao",
+      "suno": "https://suno.com/song/9c4334ab-1104-4d17-8bef-aba7974f6f29",
+      "present": false
+    },
+    {
+      "id": "lantern-2",
+      "file": "lanterns-at-night-2.mp3",
+      "title": "Lanterns at Night II",
+      "zh": "燈夜・二",
+      "instrument": "pipa and xiao",
+      "suno": "https://suno.com/song/864142e7-2ddb-49d9-8095-bdd1a1e1f9e8",
+      "present": false
+    }
+  ]
+}

@@ -1,0 +1,292 @@
+/* ==========================================================================
+   Garden theme: the app floats over the living 3D garden (canvas#garden) or its still picture.
+   Lacquer-and-gold panels, cloud-scroll corners, translucent silk so the pond shows through.
+   ========================================================================== */
+
+:root {
+  --lacquer: #8e2318;
+  --lacquer-deep: #5a130c;
+  --gold-leaf: #d8b25a;
+  --silk-glass: rgba(252, 246, 232, .92);
+  --silk-glass-2: rgba(250, 242, 224, .84);
+  /* ruyi cloud scroll used for panel corners (drawn in code, gold) */
+  --cloud: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23c29a45' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M4 60 V22 Q4 4 22 4 H60'/%3E%3Cpath d='M12 60 V26 Q12 12 26 12 H60' stroke-width='1.6' opacity='.7'/%3E%3Cpath d='M20 34 q0 -12 12 -12 q9 0 9 8 q0 6 -6 6 q-5 0 -5 -4 q0 -3 3 -3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---------- the backdrop layers */
+#garden { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 0; display: block; pointer-events: none; }
+#garden[hidden] { display: none; }
+html.garden-on body { background: #2a1a14; }
+html.garden-live body { background: #c9a283; }
+html.garden-still body {
+  background: #3a2a20 url('../assets/garden/garden-wide.webp') center / cover fixed no-repeat;
+}
+@media (max-aspect-ratio: 4/5) { html.garden-still body { background-image: url('../assets/garden/garden-tall.webp'); } }
+html.garden-on #app { position: relative; z-index: 1; }
+/* a soft vignette so text panels always read against the scene */
+html.garden-on body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(40, 18, 10, .35) 100%);
+}
+/* while the 3D scene is still loading, show its colours rather than a flat block */
+html.garden-live:not(.garden-ready) body { background: linear-gradient(180deg, #f2b996 0%, #e7a183 35%, #5d7468 62%, #1f4a3d 100%); }
+
+/* ---------- top bar: red lacquer with a gold fret band */
+html.garden-on .topbar {
+  background: linear-gradient(180deg, rgba(142, 35, 24, .96), rgba(90, 19, 12, .96));
+  border-bottom: 2px solid var(--gold-leaf); backdrop-filter: none;
+}
+html.garden-on .topbar h1 { font-family: var(--font-cjk); letter-spacing: .08em; }
+
+/* ---------- panels: silk glass with cloud-scroll corners */
+html.garden-on .card, html.garden-on .menu-card, html.garden-on .lesson-card, html.garden-on .bubble,
+html.garden-on .lp-visual.paper, html.garden-on .modal {
+  background: var(--silk-glass);
+  border-color: rgba(194, 154, 69, .75);
+}
+html.garden-on .card, html.garden-on .menu-card, html.garden-on .modal, html.garden-on .lp-visual.paper {
+  background-image: var(--cloud), var(--cloud);
+  background-repeat: no-repeat;
+  background-size: 34px 34px, 34px 34px;
+  background-position: 6px 6px, calc(100% - 6px) calc(100% - 6px);
+}
+/* flip the second cloud so the two corners mirror each other: done with a pseudo element instead */
+html.garden-on .card, html.garden-on .menu-card, html.garden-on .modal { background-image: var(--cloud); background-position: 6px 6px; }
+html.garden-on .card::after, html.garden-on .menu-card::after, html.garden-on .modal::after {
+  content: ''; position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; pointer-events: none;
+  background: var(--cloud) center / contain no-repeat; transform: rotate(180deg); opacity: .95; border: 0;
+}
+html.garden-on .menu-card, html.garden-on .modal { position: relative; }
+html.garden-on .card.lattice::before { display: none; }
+html.garden-on .card.lattice::after { width: 34px; height: 34px; border: 0; }
+
+html.garden-on .menu-card.primary {
+  background: linear-gradient(135deg, rgba(255, 248, 228, .95), rgba(245, 226, 186, .92));
+  border: 2px solid var(--gold-leaf);
+}
+html.garden-on .menu-title, html.garden-on .lesson-card h3, html.garden-on .panel-title, html.garden-on h2 { font-family: var(--font-display); }
+
+/* ---------- home hero: lacquer plaque, lighter so the pavilion shows above it */
+html.garden-on main.home { padding-top: max(40vh, 9rem); }
+@media (max-width: 700px) { html.garden-on main.home { padding-top: max(26vh, 7rem); } }
+html.garden-on .home-hero {
+  background: linear-gradient(160deg, rgba(142, 35, 24, .93), rgba(70, 16, 10, .93));
+  border: 2px solid var(--gold-leaf);
+  box-shadow: 0 0 0 4px rgba(90, 19, 12, .5), 0 18px 40px rgba(30, 10, 5, .45);
+}
+html.garden-on .hero-title { font-family: var(--font-display); letter-spacing: .06em; }
+
+/* ---------- Master Kong's portrait: a round window (圓窗) framed in gold */
+.mei.sage {
+  border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #fbefd6 0%, #e9cf9e 55%, #b98d4c 100%);
+  box-shadow: 0 0 0 3px var(--gold-leaf), 0 0 0 6px var(--lacquer), 0 6px 16px rgba(40, 18, 10, .35);
+}
+.mei.sage img { width: 118%; height: 118%; max-width: none; margin: -2% 0 0 -9%; object-fit: cover; object-position: 50% 0%; }
+.bubble-name .bubble-alt { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--ink-faint); font-size: .8rem; }
+
+/* opponents' faces in the table headers */
+.sage-face { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; vertical-align: middle; margin-right: .35rem;
+  background: radial-gradient(circle at 50% 30%, #fbefd6, #c9a56a); box-shadow: 0 0 0 2px var(--gold-leaf); }
+.sage-face img { width: 160%; height: 160%; margin: -6% 0 0 -30%; object-fit: cover; object-position: 50% 0; display: block; }
+
+/* ---------- play: the felt becomes a translucent cloth so the pavilion and players show through */
+html.garden-on body[data-screen=play] { background: transparent; }
+html.garden-live body[data-screen=play] { background: #3a2418; }
+html.garden-on .table-wrap { background: linear-gradient(180deg, rgba(40, 16, 10, .25), rgba(30, 12, 8, .55)); }
+html.garden-on .play-bar { background: linear-gradient(180deg, rgba(142, 35, 24, .94), rgba(70, 16, 10, .94)); }
+html.garden-on .table {
+  background: radial-gradient(ellipse at 50% 55%, rgba(31, 89, 69, .58) 0%, rgba(20, 61, 48, .72) 70%, rgba(14, 40, 32, .82) 100%);
+  border-color: rgba(107, 52, 32, .88);
+}
+html.garden-on .opp { background: rgba(14, 34, 26, .58); }
+html.garden-on .me { background: rgba(14, 34, 26, .62); }
+html.garden-on .ticker, html.garden-on .actions { background: rgba(40, 16, 10, .72); }
+html.garden-on .claim-panel { background: var(--silk-glass); }
+
+/* ---------- lessons: let the garden show at the sides on wide screens */
+html.garden-on main.screen:not(.full):not(.home) { background: transparent; }
+@media (min-width: 1100px) {
+  html.garden-on[data-garden=learn] main.screen { max-width: 760px; margin-right: max(2rem, calc((100vw - 760px) / 2 - 220px)); }
+}
+
+html.garden-on .lp-progress { background: var(--silk-glass); border: 1px solid rgba(194,154,69,.6); border-radius: 999px; padding: .3rem .8rem; color: var(--ink); }
+
+/* ---------- music button (♪) and panel, on every screen */
+.music-fab {
+  position: fixed; z-index: 60; right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  color: #fbe9c0; border: 2px solid var(--gold-leaf, #d8b25a);
+  background: radial-gradient(circle at 35% 30%, #b8382a, #6d1a13 70%);
+  box-shadow: 0 0 0 3px rgba(90, 19, 12, .35), 0 6px 18px rgba(30, 10, 5, .45);
+}
+.music-fab:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+.music-fab.playing::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(216, 178, 90, .55); animation: mp-pulse 3.2s ease-in-out infinite; }
+@keyframes mp-pulse { 0%, 100% { transform: scale(.94); opacity: .2; } 50% { transform: scale(1.06); opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .music-fab.playing::after { animation: none; opacity: .6; } }
+/* on the play screen the action bar sits at the bottom: lift the button above it */
+/* on the play screen the music button lives in the table's own toolbar instead */
+body[data-screen=play] .music-fab { display: none; }
+
+.music-panel {
+  position: fixed; z-index: 61; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 60px);
+  width: min(360px, calc(100vw - 24px)); max-height: min(78vh, 640px); overflow: auto; padding: 1rem 1rem 1.1rem;
+  background: rgba(252, 246, 232, .97); color: var(--ink, #2a1a14); border: 2px solid var(--gold-leaf, #d8b25a); border-radius: 16px;
+  box-shadow: 0 0 0 4px rgba(90, 19, 12, .35), 0 18px 40px rgba(30, 10, 5, .45);
+}
+body[data-screen=play] .music-panel { bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + 64px); max-height: calc(100vh - 90px); }
+.relax-bar .btn { background: rgba(90, 19, 12, .75); color: #fbe9c0; border-color: rgba(216, 178, 90, .8); }
+.music-panel[hidden] { display: none; }
+.mp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
+.mp-head h2 { margin: 0; font-size: 1.1rem; }
+.mp-close { border: 0; background: none; font-size: 1.6rem; line-height: 1; cursor: pointer; color: inherit; padding: .1rem .4rem; }
+.mp-now { background: linear-gradient(160deg, rgba(142, 35, 24, .95), rgba(70, 16, 10, .95)); color: #fbe9c0; border-radius: 12px; padding: .7rem .8rem; margin-bottom: .6rem; }
+.mp-title b { font-size: 1.02rem; } .mp-title .zh { opacity: .85; }
+.mp-sub { font-size: .82rem; opacity: .8; margin-top: .1rem; }
+.mp-ctrl { display: flex; gap: .5rem; justify-content: center; margin-top: .5rem; }
+.mp-btn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(251, 233, 192, .6); background: rgba(255, 255, 255, .08); color: inherit; font-size: 1rem; cursor: pointer; }
+.mp-btn.mp-play { width: 50px; height: 50px; background: #fbe9c0; color: #6d1a13; font-weight: 700; }
+.mp-list { list-style: none; margin: 0 0 .6rem; padding: 0; max-height: 200px; overflow: auto; border: 1px solid rgba(194, 154, 69, .5); border-radius: 10px; }
+.mp-list li + li { border-top: 1px solid rgba(194, 154, 69, .25); }
+.mp-list button { width: 100%; text-align: left; background: none; border: 0; padding: .45rem .7rem; display: flex; flex-direction: column; cursor: pointer; color: inherit; font: inherit; }
+.mp-list button.on { background: rgba(216, 178, 90, .28); }
+.mp-list button.on .mp-t::before { content: '♪ '; color: #8e2318; }
+.mp-list button:disabled { opacity: .45; cursor: default; }
+.mp-t { font-weight: 600; font-size: .92rem; } .mp-i { font-size: .78rem; opacity: .75; }
+.mp-slider { display: grid; grid-template-columns: 1fr 1.4fr; align-items: center; gap: .6rem; margin: .35rem 0; font-size: .9rem; }
+.mp-slider input { width: 100%; accent-color: #8e2318; }
+.mp-row { display: flex; justify-content: space-between; align-items: center; margin: .35rem 0; font-size: .9rem; }
+.mp-label { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; opacity: .7; margin: .7rem 0 .3rem; }
+.mp-seg { flex-wrap: wrap; display: flex; gap: .3rem; }
+.mp-seg button { flex: 1 0 auto; font-size: .82rem; padding: .35rem .5rem; }
+.mp-relax { display: block; text-align: center; margin-top: .9rem; }
+
+/* ---------- relax screen: nothing but the garden and a saying */
+html.relaxing .topbar { display: none; }
+main.relax { min-height: 100vh; min-height: 100dvh; position: relative; padding: 0 !important; max-width: none !important; background: transparent !important; }
+.relax-bar { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; align-items: center; gap: .8rem; z-index: 5; transition: opacity 1.2s; }
+.relax-title { color: #fbe9c0; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); font-family: var(--font-display); font-size: 1.05rem; }
+.relax-quote { position: fixed; left: 50%; bottom: 14vh; transform: translateX(-50%); width: min(640px, calc(100vw - 40px)); margin: 0; text-align: center;
+  color: #fff8e6; text-shadow: 0 2px 10px rgba(0, 0, 0, .75); opacity: 0; transition: opacity 1.6s ease; pointer-events: none; }
+.relax-quote.in { opacity: 1; }
+.relax-quote blockquote { margin: 0; }
+.relax-quote .zh { font-family: var(--font-cjk); font-size: clamp(1.4rem, 4.4vw, 2.2rem); letter-spacing: .12em; margin: 0 0 .4rem; }
+.relax-quote p { margin: 0 0 .3rem; font-size: clamp(.95rem, 2.4vw, 1.15rem); font-style: italic; }
+.relax-quote figcaption { font-size: .82rem; opacity: .85; letter-spacing: .04em; }
+.relax-hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: 5vh; margin: 0; color: #fbe9c0; font-size: .82rem; text-shadow: 0 1px 4px #000; opacity: .9; transition: opacity 2s; text-align: center; width: calc(100vw - 120px); }
+.relax-hint.fade { opacity: 0; }
+main.relax.quiet .relax-bar, main.relax.quiet .relax-hint { opacity: 0; pointer-events: none; }
+html.relaxing.garden-on body::before { background: radial-gradient(ellipse at 50% 40%, transparent 60%, rgba(20, 10, 5, .35) 100%); }
+.relax-note { margin: 30vh auto 0; max-width: 420px; }
+
+/* saying of the day on the home screen */
+.home-saying { margin: .2rem 0 1rem; padding: .8rem 1rem; text-align: center; border-radius: 14px; background: var(--silk-glass, rgba(252,246,232,.9)); border: 1px solid rgba(194, 154, 69, .6); }
+.home-saying .zh { font-family: var(--font-cjk); font-size: 1.25rem; letter-spacing: .1em; margin: 0 0 .2rem; color: #8e2318; }
+.home-saying p { margin: 0 0 .2rem; font-style: italic; }
+.home-saying figcaption { font-size: .78rem; opacity: .7; }
+
+/* ---- ink-painting decoration */
+.home-hero { position: relative; overflow: hidden; }
+.hero-plum { position: absolute; top: -6px; right: -10px; pointer-events: none; z-index: 0; filter: drop-shadow(0 1px 0 rgba(255,240,210,.25)); }
+.hero-plum svg { display: block; }
+.home-hero > :not(.hero-plum) { position: relative; z-index: 1; }
+@media (max-width: 560px) { .hero-plum { right: -50px; top: -14px; opacity: .75; } }
+.home-saying { position: relative; overflow: hidden; padding-bottom: 2.6rem; }
+.home-saying > :not(.ink-foot) { position: relative; }
+.ink-foot { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; line-height: 0; opacity: .5; }
+.ink-divider { max-width: 420px; margin: 1.2rem auto .6rem; line-height: 0; opacity: .9; }
+.relax-plum { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 34px); right: -14px; pointer-events: none; z-index: 2; transition: opacity 1.2s; }
+.relax-cranes { position: fixed; top: 14vh; left: 0; pointer-events: none; z-index: 2; opacity: .6; animation: cranes-fly 140s linear infinite; }
+@keyframes cranes-fly { from { transform: translateX(-260px) translateY(0); } 50% { transform: translateX(50vw) translateY(-4vh); } to { transform: translateX(110vw) translateY(2vh); } }
+main.relax.quiet .relax-plum { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .relax-cranes { animation: none; left: 60vw; } }
+
+/* ---- lesson ink paintings */
+.lesson-card { position: relative; overflow: hidden; }
+.lesson-card > :not(.lesson-ink) { position: relative; z-index: 1; }
+.lesson-ink { position: absolute; right: 74px; top: 50%; transform: translateY(-50%); opacity: .2; pointer-events: none; z-index: 0; line-height: 0; }
+.lesson-card:hover .lesson-ink, .lesson-card.next .lesson-ink { opacity: .32; }
+@media (max-width: 560px) { .lesson-ink { right: 8px; opacity: .14; } }
+.lesson-intro { position: relative; }
+.lesson-intro-ink { float: right; margin: -.2rem 0 .4rem 1rem; line-height: 0; opacity: .9; }
+.lesson-finish { position: relative; height: 130px; margin: .2rem 0 .8rem; border-radius: 16px; background: rgba(252,246,232,.92); border: 1px solid rgba(194,154,69,.6); box-shadow: 0 6px 18px rgba(40,20,10,.18); display: flex; align-items: center; justify-content: center; gap: 1.2rem; overflow: hidden; }
+.lesson-finish .lf-seal { animation: seal-stamp .7s cubic-bezier(.3, 1.6, .5, 1) both .2s; }
+.lesson-finish .lf-plum { position: absolute; right: -20px; top: -4px; opacity: .8; }
+.lesson-finish .lf-ink { opacity: .85; }
+@keyframes seal-stamp { from { transform: scale(2.2) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.petals i { position: absolute; top: -12px; left: var(--x); width: 9px; height: 7px; border-radius: 60% 40% 60% 40%; background: #e0566a; opacity: .8;
+  animation: petal-fall 4.5s linear var(--d) infinite; transform: scale(var(--s)); }
+@keyframes petal-fall { to { transform: translate(-30px, 150px) rotate(260deg) scale(var(--s)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .petals { display: none; } .lesson-finish .lf-seal { animation: none; } }
+.lesson-finish .lf-plum { opacity: .9; }
+@media (max-width: 560px) { .lesson-finish .lf-plum { right: -90px; opacity: .6; } }
+
+/* ---- calls and celebrations at the table */
+.table-wrap { position: relative; }
+.call-flash { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 30; pointer-events: none; display: grid; justify-items: center; gap: .2rem;
+  animation: call-in 1.5s ease-out both; }
+.call-flash .cf-zh { font-family: var(--font-cjk, 'MJ Serif TC', serif); font-weight: 800; font-size: clamp(3.2rem, 11vw, 6rem); line-height: 1; color: #fff4dc;
+  -webkit-text-stroke: 2px #7a1a12; text-shadow: 0 3px 0 #7a1a12, 0 8px 24px rgba(0,0,0,.45); }
+.call-flash .cf-en { font-family: var(--font-display); font-size: 1.05rem; color: #fff4dc; background: rgba(122,26,18,.88); padding: .15rem .8rem; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.call-flash.big { animation-duration: 2.6s; }
+.call-flash.big .cf-zh { font-size: clamp(4rem, 15vw, 8rem); color: #ffe7a0; }
+@keyframes call-in { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.8) rotate(-6deg); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
+  75% { opacity: 1; transform: translate(-50%, -54%) scale(1) rotate(-2deg); } 100% { opacity: 0; transform: translate(-50%, -62%) scale(.96) rotate(-2deg); } }
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 29; }
+.confetti i { position: absolute; top: -20px; left: var(--x); width: var(--w); height: calc(var(--w) * .6); border-radius: 2px; opacity: .95;
+  animation: confetti-fall var(--t) cubic-bezier(.25,.6,.5,1) var(--d) both; }
+@keyframes confetti-fall { to { transform: translate(calc(var(--w) * 3), 110vh) rotate(var(--r)); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .call-flash { animation: none; } }
+
+/* ---- ink landscape at the foot of quieter screens, and gold clouds along the top bar */
+.page-ink { position: relative; margin: 1.6rem -16px 0; line-height: 0; opacity: .55; pointer-events: none; }
+html.garden-on .page-ink { opacity: .4; }
+.page-ink-cranes { position: absolute; left: 12%; top: -8px; opacity: .7; }
+.topbar { position: relative; }
+.topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 3px; height: 14px; pointer-events: none; opacity: .32;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='14' viewBox='0 0 96 14'%3E%3Cpath d='M0 11 H18 C18 6 24 4 28 7 C30 2 38 2 40 7 C44 4 50 6 50 11 H96' fill='none' stroke='%23e9cf8e' stroke-width='1.4'/%3E%3C/svg%3E") repeat-x; }
+/* phones: on screens with a top bar the ♪ button sits in the bar, so it never covers answers or buttons */
+@media (max-width: 759px) {
+  body:is([data-screen=learn], [data-screen=scoring], [data-screen=profile], [data-screen=settings], [data-screen=tiles]) .music-fab {
+    top: calc(max(.5rem, env(safe-area-inset-top)) + 1px); bottom: auto; right: calc(max(1rem, env(safe-area-inset-right)) + 50px); width: 38px; height: 38px; box-shadow: 0 2px 6px rgba(30,10,5,.35); }
+  body:is([data-screen=learn], [data-screen=scoring], [data-screen=profile], [data-screen=settings], [data-screen=tiles]) .music-fab svg { width: 19px; height: 19px; }
+  body:is([data-screen=learn], [data-screen=scoring], [data-screen=profile], [data-screen=settings], [data-screen=tiles]) .music-panel { top: 58px; bottom: auto; }
+}
+@media (max-width: 759px) {
+  body:is([data-screen=learn], [data-screen=scoring], [data-screen=profile], [data-screen=settings], [data-screen=tiles]) .topbar h1 { margin-right: 44px; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.music-fab svg { pointer-events: none; }
+
+/* ---- scoring helper art */
+.sh-banner { position: relative; overflow: hidden; display: flex; align-items: center; gap: 1rem; min-height: 120px; margin-bottom: .9rem; padding: 1rem 1.2rem;
+  border-radius: 18px; color: #fbeed2; background: linear-gradient(135deg, #7a1d14, #4a130d); border: 2px solid var(--gold-leaf, #d8b25a);
+  box-shadow: 0 0 0 4px rgba(90,19,12,.25), 0 10px 26px rgba(30,10,5,.3); }
+.sh-banner::after { content: ''; position: absolute; inset: 6px; border: 1px solid rgba(233,207,142,.45); border-radius: 13px; pointer-events: none; }
+.sh-banner-ink { position: absolute; left: 0; right: 0; bottom: 0; line-height: 0; opacity: .28; pointer-events: none; }
+.sh-banner-plum { position: absolute; right: -16px; top: -8px; opacity: .85; pointer-events: none; }
+.sh-banner-art { position: relative; flex: none; background: #f6efe0; border-radius: 50%; padding: 6px; line-height: 0; box-shadow: 0 0 0 3px #d8b25a; }
+.sh-banner-text { position: relative; max-width: 34rem; }
+.sh-banner-text h2 { margin: 0 0 .2rem; color: #fff4dc; font-family: var(--font-display); }
+.sh-banner-text h2 .zh { color: #f2c46a; }
+.sh-banner-text p { margin: 0; font-size: .92rem; opacity: .9; }
+@media (max-width: 560px) { .sh-banner-plum { right: -80px; opacity: .6; } .sh-banner { padding: .9rem; } .sh-banner-art svg { width: 56px; height: 56px; } }
+.sh-empty { text-align: center; padding: .8rem 1rem 1rem; border-radius: 14px; background: var(--silk-glass, rgba(252,246,232,.9)); border: 1px dashed rgba(194,154,69,.8); }
+.sh-empty p { margin: .3rem 0 0; color: var(--ink-soft, #5a4636); }
+.sh-verdict { display: flex; align-items: center; gap: .7rem; }
+.sh-seal { flex: none; line-height: 0; animation: seal-stamp .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+
+/* ---- menu cards: a faint ink painting behind each */
+.menu-card { position: relative; overflow: hidden; }
+.menu-card > :not(.menu-ink) { position: relative; z-index: 1; }
+.menu-ink { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); opacity: .13; pointer-events: none; line-height: 0; transition: opacity .3s; }
+.menu-card:hover .menu-ink { opacity: .24; }
+.menu-card.slim .menu-ink svg { width: 70px; height: 70px; }
+
+/* ---- tile gallery sections stay readable over the living garden */
+html.garden-on .gal-section { background: var(--silk-glass, rgba(252,246,232,.92)); border: 1px solid rgba(194,154,69,.6); border-radius: 16px; padding: .7rem .8rem .9rem; margin-bottom: 1rem; }
+
+/* phones: long screen titles may wrap to two short lines rather than being cut */
+@media (max-width: 759px) {
+  body:is([data-screen=learn], [data-screen=scoring], [data-screen=profile], [data-screen=settings], [data-screen=tiles]) .topbar h1 { white-space: normal; line-height: 1.1; text-overflow: clip; font-size: .98rem; text-align: center; }
+}
+@media (max-width: 560px) { .sh-banner-text h2 { font-size: 1.15rem; } .sh-banner-text p { font-size: .84rem; } }

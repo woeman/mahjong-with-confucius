@@ -1,0 +1,35 @@
+<!doctype html><html><body style="margin:0;background:transparent"><script type="module">
+import * as THREE from '../src/vendor/three/three.module.min.js';
+import { GLTFLoader } from '../src/vendor/three/addons/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const W = 400, H = 440;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setClearColor(0, 0); document.body.append(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+const s = new THREE.Scene();
+s.add(new THREE.HemisphereLight(0xffe8cc, 0x403028, 2.0));
+const key = new THREE.DirectionalLight(0xffd4a0, 2.6); key.position.set(-2, 3, 4); s.add(key);
+const rim = new THREE.DirectionalLight(0xa0c0ff, 1.2); rim.position.set(3, 2, -3); s.add(rim);
+const cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 50);
+const g = await new GLTFLoader().loadAsync('../assets/models/' + q.get('m') + '.glb');
+s.add(g.scene);
+const mx = new THREE.AnimationMixer(g.scene);
+const clip = g.animations.find((a) => a.name === (q.get('clip') || 'Idle'));
+const act = mx.clipAction(clip); act.play(); mx.update(Number(q.get('t') || 0.5) * clip.duration);
+g.scene.updateMatrixWorld(true);
+// turn the figure so the shoulders face the camera (plus a slight three-quarter turn)
+const bones = []; g.scene.traverse((o) => { if (o.isBone) bones.push(o); });
+const L = bones.find((b) => /left.?(shoulder)/i.test(b.name)) || bones.find((b) => /left.?arm/i.test(b.name));
+const Rb = bones.find((b) => /right.?(shoulder)/i.test(b.name)) || bones.find((b) => /right.?arm/i.test(b.name));
+const lp = new THREE.Vector3(), rp = new THREE.Vector3(); L.getWorldPosition(lp); Rb.getWorldPosition(rp);
+const right = rp.sub(lp); const facing = new THREE.Vector3(0, 1, 0).cross(right).normalize(); // points the way the chest faces (or its opposite)
+let yaw = Math.atan2(facing.x, facing.z);
+g.scene.rotation.y = -yaw + Number(q.get('rot') || 0.25);
+g.scene.updateMatrixWorld(true);
+window.BONES = bones.map((b) => b.name);
+// frame head and shoulders: find the head bone
+let head = null; g.scene.traverse((o) => { if (o.isBone && /head/i.test(o.name) && !head) head = o; });
+const hp = new THREE.Vector3(); head.getWorldPosition(hp);
+const zoom = Number(q.get('zoom') || 1);
+cam.position.set(hp.x, hp.y - 0.1, hp.z + 3.0 / zoom); cam.lookAt(hp.x, hp.y - 0.3 / zoom, hp.z);
+r.render(s, cam); window.DONE = true;
+</script></body></html>

@@ -1,0 +1,600 @@
+// Play: a game against three computer players, driven by game.view(HUMAN) and game events.
+import { h, esc, richText, modal, toast, sleep } from '../dom.js';
+import { tileSVG, tileEl } from '../tiles-svg.js';
+import { meiSays, teacherPortrait } from '../teacher.js';
+import { ICONS } from '../decor.js';
+import { loadEngine, loadAI, loadLearn } from '../engine.js';
+import { applyArt } from '../art.js';
+import { oppHTML, pondHTML, meHTML, meldHTML, bonusHTML, sizes, WIND_ZH, WIND_EN } from '../play-table.js';
+import { applyGameResult, rankName } from '../../profile/rank.js';
+import { nameOf, describe, sortKinds } from '../../engine/tiles.js';
+import { billEl } from './learn.js';
+import { showMeaning } from '../meaning.js';
+import * as garden from '../garden.js';
+
+const HUMAN = 0;
+// The three opponents are philosophers from the "three teachings" (三教) of Chinese tradition.
+// `model` is their 3D figure in assets/models (and portrait in assets/portraits).
+const OPPONENTS = [
+  { name: 'Laozi', zh: '老子', model: 'laozi' },
+  { name: 'Zhuangzi', zh: '莊子', model: 'zhuangzi' },
+  { name: 'The Buddha', zh: '佛陀', model: 'buddha' },
+];
+const CAST = OPPONENTS.map((o) => o.model);
+/** Opponent player index (1 right, 2 across, 3 left) → index in the garden cast, or -1 for the human. */
+const castIdx = (p) => (p >= 1 && p <= 3 ? p - 1 : -1);
+const DIFFS = ['easy', 'normal', 'hard'];
+
+// The running game survives navigating to other screens (in memory only).
+let session = null;
+
+// ---------------------------------------------------------------- setup
+function renderSetup(main, ctx) {
+  ctx.setBar({ title: 'Play', zh: '玩', back: '#/' });
+  const s = ctx.store.load().settings;
+  const cfg = {
+    diffs: Array.isArray(s.difficulties) ? [...s.difficulties] : [s.difficulty, s.difficulty, s.difficulty],
+    length: s.length, minFaan: s.minFaan, showAll: !!s.showAll,
+  };
+  const seg = (opts, get, set) => {
+    const el = h('div.seg', { role: 'group' });
+    const draw = () => el.replaceChildren(...opts.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(get() === v), onclick: () => { set(v); draw(); } }, label)));
+    draw(); return el;
+  };
+  const diffLabel = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+  const perOpp = h('div.grid', { style: { gap: '.5rem' } });
+  const drawPer = () => perOpp.replaceChildren(...OPPONENTS.map((o, i) => h('div.set-row', {},
+    h('div.lbl', { html: `<b>${esc(o.name)} <span class="zh" style="color:var(--cinnabar)">${o.zh}</span></b><span>${['On your right (plays after you)', 'Opposite you', 'On your left (plays before you)'][i]}</span>` }),
+    seg(DIFFS.map((d) => [d, diffLabel[d]]), () => cfg.diffs[i], (v) => { cfg.diffs[i] = v; drawAll(); }))));
+  const allSeg = h('div');
+  const drawAll = () => allSeg.replaceChildren(seg([...DIFFS.map((d) => [d, diffLabel[d]]), ['mixed', 'Mixed']],
+    () => (cfg.diffs.every((d) => d === cfg.diffs[0]) ? cfg.diffs[0] : 'mixed'),
+    (v) => { if (v !== 'mixed') cfg.diffs = [v, v, v]; else cfg.diffs = ['easy', 'normal', 'hard']; drawPer(); }));
+  drawAll(); drawPer();
+
+  main.append(h('div.settings', {},
+    meiSays(session?.finished === false ? 'You have a game in progress — carry on, or start a new one.' :
+      'Let\'s play! You sit at the bottom as **East**, the dealer. Three friends of mine will play with you. Don\'t worry about mistakes — tap **Hint** any time, and **Why?** explains everything that happens.', { pose: 'smile', size: 96 }),
+    session && !session.finished ? h('button.btn.btn-gold.btn-big', { type: 'button', onclick: () => ctx.navigate('#/play') }, 'Continue current game ›') : null,
+    h('div.card.lattice', {},
+      h('h2', { html: 'New game <span class="zh" style="color:var(--cinnabar)">開局</span>' }),
+      h('div.set-row', {}, h('div.lbl', { html: '<b>Opponents</b><span>How strong the computer players are. Harder games earn more rank points.</span>' }), allSeg),
+      h('details', {}, h('summary', { style: { cursor: 'pointer', fontWeight: 650, padding: '.4rem 0' } }, 'Set each opponent separately'), perOpp),
+      h('div.set-row', {}, h('div.lbl', { html: '<b>Game length</b><span>East round: at least 4 hands (about 20–30 min). Full game: all four winds, 16+ hands.</span>' }),
+        seg([['east', 'East round'], ['full', 'Full game']], () => cfg.length, (v) => { cfg.length = v; })),
+      h('div.set-row', {}, h('div.lbl', { html: '<b>Minimum faan to win</b><span>Hong Kong tables usually need 3. Use 0 or 1 while learning — any complete hand can win.</span>' }),
+        seg([[0, '0'], [1, '1'], [3, '3']], () => cfg.minFaan, (v) => { cfg.minFaan = v; })),
+      h('label.switch.set-row', {}, h('span.lbl', { html: '<b>Training: show all tiles</b><span>See everyone\'s hands and the next tiles in the wall. Great for learning — games with this on don\'t count for rank.</span>' }),
+        (() => { const i = h('input', { type: 'checkbox' }); i.checked = cfg.showAll; i.onchange = () => { cfg.showAll = i.checked; }; return i; })()),
+      h('div.btn-row.end', { style: { marginTop: '1rem' } },
+        h('button.btn.btn-primary.btn-big', { type: 'button', onclick: async () => {
+          ctx.store.update((p) => { Object.assign(p.settings, { difficulty: cfg.diffs[0], difficulties: cfg.diffs, length: cfg.length, minFaan: cfg.minFaan, showAll: cfg.showAll }); return p; });
+          await newGame(cfg, ctx);
+          ctx.navigate('#/play');
+        } }, 'Start game ›')))));
+}
+
+async function newGame(cfg, ctx) {
+  const engine = await loadEngine();
+  const ai = await loadAI();
+  const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+  const players = [{ name: ctx.store.load().name || 'You', kind: 'human' },
+    ...OPPONENTS.map((o) => ({ name: o.name, kind: 'ai' }))];
+  const game = engine.createGame({ rules: engine.HK_RULES, seed, players, options: { minFaan: cfg.minFaan, length: cfg.length } });
+  const bots = [null, ...cfg.diffs.map((d, i) => ai.createAI(d, { seed: seed + i + 1 }))];
+  session = { game, engine, ai, bots, cfg, seq: 0, log: [], finished: false, showAll: cfg.showAll, trainingUsed: cfg.showAll, statsDoneFor: 0 };
+  return session;
+}
+
+// ---------------------------------------------------------- guided game
+// Lesson 12's scripted hand (src/learn/scripts): exact deal via options.presetWall; computer seats follow
+// `moves`; the human must make each guided move, with Master Kong narrating. See src/learn/FORMAT.md.
+async function newGuidedGame(scriptId, lessonId, ctx) {
+  const engine = await loadEngine();
+  const learn = await loadLearn();
+  const script = learn?.SCRIPTS?.[scriptId];
+  if (!script) throw new Error(`Unknown guided game “${scriptId}”`);
+  const wall = learn.engineWallOrder ? learn.engineWallOrder() : null;
+  const players = script.players.map((p, i) => ({ name: i === 0 ? (ctx.store.load().name || 'You') : p.name, kind: p.kind }));
+  const game = engine.createGame({ rules: engine.HK_RULES, seed: 1, players, options: { ...script.options, presetWall: wall } });
+  const g = { script, lessonId, mi: 0, queue: [], current: null, waiting: null, done: false };
+  const isClaim = (t) => ['pung', 'chow', 'kong', 'pass', 'win'].includes(t);
+  g.peek = () => script.moves[g.mi];
+  g.bot = (q, legal, phase) => {
+    if (phase === 'claim') {
+      const m = g.peek();
+      if (m && m.seat === q && isClaim(m.type) && m.type !== 'pass') return legal.find((a) => a.type === m.type) || legal.find((a) => a.type === 'pass');
+      return legal.find((a) => a.type === 'pass');
+    }
+    const m = script.moves.slice(g.mi).find((x) => x.seat === q && (x.type === 'discard' || x.type === 'win'));
+    if (m?.type === 'win') return legal.find((a) => a.type === 'win');
+    return (m && legal.find((a) => a.type === 'discard' && a.kind === m.kind)) || legal.find((a) => a.type === 'discard');
+  };
+  /** Is this human action the guided one? */
+  g.allow = (a) => {
+    const m = g.peek();
+    if (!m || !m.guided || m.seat !== 0) return true;
+    if (a.type === 'next') return true;
+    if (a.type !== m.type) return false;
+    if (a.type === 'discard' && m.kind && a.kind !== m.kind) return false;
+    if (a.type === 'chow' && m.kinds && sortKinds(a.kinds).join() !== sortKinds(m.kinds).join()) return false;
+    return true;
+  };
+  g.consumeHuman = () => { const m = g.peek(); if (m && m.guided) g.mi++; };
+  /** Advance over non-guided moves that this engine event fulfils; queue their narration. */
+  g.onEvent = (e) => {
+    const m = g.peek();
+    if (!m || m.guided) return;
+    const match = (m.type === 'draw' && e.type === 'draw' && e.player === m.seat)
+      || (m.type === 'flower' && e.type === 'flower' && e.player === m.seat)
+      || (m.type === 'discard' && e.type === 'discard' && e.player === m.seat)
+      || (['pung', 'chow', 'kong'].includes(m.type) && e.type === 'claim' && e.player === m.seat)
+      || (m.type === 'win' && e.type === 'win');
+    if (!match) return;
+    g.mi++;
+    if (m.say) g.queue.push(m);
+  };
+  session = { game, engine, ai: await loadAI(), bots: [null, null, null, null], guide: g,
+    cfg: { diffs: ['easy', 'easy', 'easy'], length: 'east', minFaan: script.options?.minFaan ?? 3 },
+    seq: 0, log: [], finished: false, showAll: false, trainingUsed: true, statsDoneFor: 0 };
+  return session;
+}
+
+// ---------------------------------------------------------------- table
+function renderTable(main, ctx) {
+  ctx.hideBar();
+  garden.mode('play', { cast: CAST });
+  main.className = 'screen full play';
+  main.replaceChildren();
+  const S = session;
+  const { game, engine } = S;
+  const rules = game.rules;
+  let alive = true, pumping = false;
+  let selectedId = null, hintId = null, drawnAnim = null, animId = null;
+  let lastSeenDiscards = 0;
+  let sz = sizes();
+
+  // ---- skeleton
+  const bar = h('header.play-bar', {},
+    h('a.pb-btn', { href: '#/', 'aria-label': 'Leave table', html: '<span aria-hidden="true">‹</span><span class="pb-l">Menu</span>' }),
+    h('div.pb-title', { html: '<span class="zh">麻雀</span>' }),
+    h('button.pb-btn', { type: 'button', onclick: () => showHint(), 'data-ui': 'hintButton', html: `${ICONS.hint}<span class="pb-l">Hint</span>` }),
+    h('button.pb-btn', { type: 'button', onclick: () => openLog(), html: `${ICONS.why}<span class="pb-l">Why?</span>` }),
+    h('button.pb-btn', { type: 'button', 'aria-pressed': String(S.showAll), onclick: (e) => { S.showAll = !S.showAll; if (S.showAll) S.trainingUsed = true; e.currentTarget.setAttribute('aria-pressed', String(S.showAll)); draw(); toast(S.showAll ? 'Training view: all tiles shown (this game won\'t count for rank)' : 'Opponents\' tiles hidden again'); }, html: `${ICONS.eye}<span class="pb-l">Show all</span>` }),
+    h('button.pb-btn', { type: 'button', 'aria-label': 'Music and garden', onclick: (e) => { e.stopPropagation(); document.dispatchEvent(new CustomEvent('music:toggle')); }, html: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 18.5a2.5 2.5 0 1 1-2.5-2.5c.36 0 .7.07 1 .2V5.6l11-2.4v12.3a2.5 2.5 0 1 1-2.5-2.5c.36 0 .7.07 1 .2V7.3L9 8.9z"/></svg><span class="pb-l">Music</span>` }),
+    h('button.pb-btn', { type: 'button', onclick: () => tableMenu(), 'data-ui': 'menu', html: `${ICONS.menu}<span class="pb-l">Options</span>` }));
+  const table = h('div.table', { dataset: { anim: ctx.store.load().settings.animSpeed } });
+  const ticker = h('button.ticker', { type: 'button', onclick: () => openLog(), 'aria-live': 'polite' });
+  const actions = h('div.actions');
+  const claimPanel = h('div.claim-panel.hidden', { 'data-ui': 'claimBar' });
+  const G = S.guide;
+  const banner = h('div.guide-banner.hidden', { 'aria-live': 'polite' });
+  const wrap = h('div.table-wrap', { class: G ? 'guided' : '' }, bar, table, banner, claimPanel, ticker, actions);
+  main.append(wrap);
+  applyArt(table, 'table-felt');
+  applyArt(wrap, 'table-rosewood');
+
+  const thinkingOf = () => (game.state.phase === 'turn' && game.state.turn !== HUMAN ? game.state.turn : -1);
+
+  // ---- render
+  function draw() {
+    if (!alive) return;
+    sz = sizes();
+    const view = game.view(HUMAN);
+    const legal = game.legalActions(HUMAN);
+    const kongIds = legal.filter((a) => a.type === 'kong').flatMap((a) => a.tileIds || []);
+    const last = view.lastDiscard?.tile?.id ?? null;
+    const st = S.showAll ? game.state : null;
+    const thinking = thinkingOf();
+    table.innerHTML = [1, 2, 3].map((r) => oppHTML(view, (HUMAN + r) % 4, sz, { showAll: S.showAll, state: st, thinking: thinking === (HUMAN + r) % 4 })).join('')
+      + pondHTML(view, sz, { lastId: last, animId, showAll: S.showAll, state: st })
+      + meHTML(view, sz, { selectedId, drawnAnim, hintId, legalKongIds: kongIds });
+    table.classList.toggle('phone', sz.phone);
+    table.style.setProperty('--pt', `${sz.pond}px`);
+    animId = null; drawnAnim = null;
+    drawActions(view, legal);
+    if (G?.current?.ui?.point) wrap.querySelectorAll(`[data-ui="${G.current.ui.point}"]`).forEach((el) => el.classList.add('ui-glow'));
+  }
+
+  function say(m, { wait = false, pose } = {}) {
+    G.current = m;
+    banner.replaceChildren(meiSays(m.say || m.wrong || '', { pose: pose || m.pose || 'explain', size: sz.phone ? 64 : 84, compact: true }),
+      wait ? h('button.btn.btn-primary', { type: 'button', onclick: () => { banner.classList.add('hidden'); G.current = null; const r = G.waiting; G.waiting = null; r && r(); } }, 'Continue ›') : null);
+    banner.classList.remove('hidden');
+    draw();
+    requestAnimationFrame(() => banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+  }
+  /** Show queued narration one bubble at a time; resolves when the player has read them all. */
+  async function narrate() {
+    while (G && G.queue.length && alive) {
+      const m = G.queue.shift();
+      await new Promise((res) => { G.waiting = res; say(m, { wait: true }); });
+    }
+  }
+  function guideHuman() {
+    const m = G?.peek();
+    if (m && m.guided && m.seat === HUMAN) say(m);
+  }
+
+  function drawActions(view, legal) {
+    actions.replaceChildren();
+    if (view.phase === 'handEnd' || view.phase === 'gameEnd') {
+      actions.append(h('span.grow'), h('button.btn.btn-primary.btn-big', { type: 'button', 'data-ui': 'nextButton', onclick: () => {
+        if (view.phase === 'handEnd') { S.shownHandEnd = 0; showHandEnd(); } else showGameEnd();
+      } }, view.phase === 'handEnd' ? 'Hand result ›' : 'Final results ›'));
+      return;
+    }
+    if (view.phase !== 'turn' || view.turn !== HUMAN) {
+      const who = view.phase === 'turn' ? view.players[view.turn].name : null;
+      actions.append(h('div.waiting', {}, who ? `${who} is thinking…` : view.phase === 'claim' ? 'Waiting for calls…' : ''));
+      return;
+    }
+    const win = legal.find((a) => a.type === 'win');
+    const kongs = legal.filter((a) => a.type === 'kong');
+    const sel = selectedId != null ? view.hand.find((x) => x.id === selectedId) : null;
+    if (win) actions.append(h('button.btn.btn-gold.btn-big.glow', { type: 'button', 'data-ui': 'winButton', onclick: () => doAct({ type: 'win' }) }, 'Win! 食糊'));
+    for (const k of kongs) actions.append(h('button.btn.btn-jade', { type: 'button', 'data-ui': 'kongButton', onclick: () => doAct(k) },
+      h('span', {}, k.addToPung ? 'Add to pung → Kong' : 'Kong 槓'), h('span', { html: tileSVG(k.kind, { size: 22, depth: 'flat', labels: false }) })));
+    const why = !win && view.drawn ? game.winCheck?.(HUMAN) : null;
+    if (why && why.complete && !why.canWin) {
+      actions.append(h('button.btn.btn-small.why-win', { type: 'button', onclick: () => modal(meiSays(why.reason, { pose: 'thinking' }), { title: 'Why can\'t I win?' }) }, 'Complete — but why can\'t I win?'));
+    }
+    actions.append(h('span.grow'),
+      h('span.act-hint', {}, sel ? `Selected: ${nameOf(sel.kind)}` : 'Your turn — tap a tile to discard'),
+      h('button.btn.btn-primary.btn-big', { type: 'button', 'data-ui': 'discardButton', disabled: !sel, onclick: () => sel && discard(sel.id) }, 'Discard'));
+  }
+
+  // ---- events → log, ticker, sounds, stats
+  function processEvents() {
+    const evs = game.eventsFor ? game.eventsFor(HUMAN, S.seq) : game.events.slice(S.seq);
+    S.seq = game.events.length;
+    let tick = null;
+    for (const e of evs) {
+      if (e.type === 'hand' && e.player !== HUMAN) continue;
+      S.log.push({ seq: e.seq, type: e.type, player: e.player, text: e.text, hand: game.state.handNumber });
+      if (G && !(e.player === HUMAN && ['discard', 'claim', 'win', 'kong'].includes(e.type))) G.onEvent(e);
+      if (['discard', 'claim', 'kong', 'flower', 'win', 'exhaustiveDraw', 'headBump', 'claimLost', 'addKongDeclared', 'deal'].includes(e.type)) tick = e;
+      if (e.type === 'discard') { animId = e.tileId; ctx.sound.discard(); if (e.player !== HUMAN) checkMissedWin(e); }
+      if (e.type === 'draw' && e.player === HUMAN) { drawnAnim = e.tileId; ctx.sound.draw(); }
+      if (e.type === 'claim') { ctx.sound.call(e.claim); callFlash(e.player, e.claim); }
+      if (e.type === 'kong') { ctx.sound.call('kong'); callFlash(e.player, 'kong'); }
+      if (e.type === 'win') { ctx.sound.mahjong(e.player === HUMAN); if (e.player !== HUMAN) ctx.sound.bad(); callFlash(e.player, e.selfDrawn ? 'self' : 'win'); if (e.player === HUMAN) celebrate(); }
+      if (e.type === 'exhaustiveDraw') ctx.sound.draw0();
+      if (e.type === 'handEnd') recordHandStats();
+      reactInGarden(e);
+    }
+    garden.active(castIdx(thinkingOf()));
+    if (tick) ticker.innerHTML = `<span class="tk-icon">${ICONS.why}</span><span class="tk-text">${richText(tick.text)}</span>`;
+  }
+
+  // A big brush-stroke call in the middle of the table: 碰 Pung! 上 Chow! 槓 Kong! 食糊 Mahjong!
+  const CALLS = { chow: ['上', 'Chow'], pung: ['碰', 'Pung'], kong: ['槓', 'Kong'], win: ['食糊', 'Mahjong!'], self: ['自摸', 'Self-drawn!'] };
+  function callFlash(player, kind) {
+    const [zh, en] = CALLS[kind] || [];
+    if (!zh) return;
+    const who = player === HUMAN ? 'You' : (game.state.players?.[player]?.name || game.name?.(player) || '');
+    const el = h('div.call-flash', { class: kind === 'win' || kind === 'self' ? 'big' : '', 'aria-hidden': 'true' },
+      h('span.cf-zh', {}, zh), h('span.cf-en', {}, `${who} · ${en}`));
+    wrap.append(el);
+    setTimeout(() => el.remove(), kind === 'win' || kind === 'self' ? 2600 : 1500);
+  }
+  // Your win: red and gold paper scraps drift down over the table
+  function celebrate() {
+    const box = h('div.confetti', { 'aria-hidden': 'true' });
+    for (let i = 0; i < 46; i++) {
+      const c = h('i'); const gold = i % 3 === 0;
+      c.style.cssText = `--x:${Math.random() * 100}%;--r:${Math.random() * 720 - 360}deg;--d:${Math.random() * 0.8}s;--t:${2.4 + Math.random() * 1.6}s;--w:${6 + Math.random() * 8}px;background:${gold ? '#e8c060' : i % 2 ? '#c0392f' : '#e0566a'}`;
+      box.append(c);
+    }
+    wrap.append(box); setTimeout(() => box.remove(), 4800);
+  }
+
+  // The philosophers in the pavilion react to what happens at the table.
+  function reactInGarden(e) {
+    const i = castIdx(e.player);
+    if (e.type === 'deal') garden.all('bow');
+    else if (e.type === 'claim' && i >= 0) garden.react(i, 'argue');
+    else if (e.type === 'kong' && i >= 0) garden.react(i, 'argue');
+    else if (e.type === 'discard' && i >= 0 && Math.random() < 0.18) garden.react(i, 'point');
+    else if (e.type === 'win') {
+      const loser = e.selfDrawn ? -1 : castIdx(e.from);
+      for (let k = 0; k < 3; k++) garden.react(k, k === i ? 'cheer' : k === loser ? 'hit' : i < 0 ? 'bow' : 'talk');
+    } else if (e.type === 'exhaustiveDraw') for (let k = 0; k < 3; k++) garden.react(k, k === 1 ? 'deny' : 'talk');
+  }
+
+  function checkMissedWin(e) {
+    // Teach: "you could have won on that tile, but it was under the minimum faan".
+    try {
+      const v = game.view(HUMAN);
+      const me = v.players[HUMAN];
+      const melds = me.melds.map((m) => ({ type: m.type, kinds: m.kinds, concealed: m.concealed }));
+      const concealed = [...v.hand.map((x) => x.kind), e.kind];
+      if (!engine.isWinningHand(concealed, melds, rules)) return;
+      const sc = engine.scoreHand({ concealed, melds, winTile: e.kind, selfDrawn: false, bonus: me.bonus.map((b) => b.kind), seat: me.seat, seatWind: me.seatWind, roundWind: v.roundWind }, rules);
+      if (sc.valid && !sc.meetsMinimum) {
+        S.log.push({ type: 'note', text: `**Master Kong:** That ${nameOf(e.kind)} would have completed your hand! But it was only worth ${sc.faan} faan, and this table needs ${sc.minFaan}, so you couldn't claim it.`, hand: game.state.handNumber });
+        toast(`That ${nameOf(e.kind)} completes your hand — but only ${sc.faan} faan (need ${sc.minFaan}). Tap Why? to learn more.`, { ms: 4200 });
+      }
+    } catch { /* teaching extra only */ }
+  }
+
+  function recordHandStats() {
+    const r = game.state.result;
+    if (!r || S.statsDoneFor === r.handNumber) return;
+    S.statsDoneFor = r.handNumber;
+    ctx.store.update((p) => {
+      p.stats.handsPlayed = (p.stats.handsPlayed || 0) + 1;
+      if (r.type === 'win' && r.winner === HUMAN) {
+        p.stats.handsWon = (p.stats.handsWon || 0) + 1;
+        if (r.selfDrawn) p.stats.selfDrawn = (p.stats.selfDrawn || 0) + 1;
+        p.stats.bestFaan = Math.max(p.stats.bestFaan || 0, r.score?.faan || 0);
+      }
+      if (r.type === 'win' && r.from === HUMAN) p.stats.dealtIn = (p.stats.dealtIn || 0) + 1;
+      return p;
+    });
+  }
+
+  // ---- actions
+  function doAct(action, p = HUMAN) {
+    if (G && p === HUMAN && !G.allow(action)) {
+      const m = G.peek();
+      say({ ...m, say: m.wrong || m.say }, { pose: 'thinking' });
+      ctx.sound.bad();
+      return false;
+    }
+    if (G && p === HUMAN) { G.consumeHuman(); G.current = null; banner.classList.add('hidden'); }
+    try { game.act(p, action); } catch (e) { console.error(e); toast(e.message.split(' — ').pop(), { tone: 'bad', ms: 4000 }); return false; }
+    if (p === HUMAN) { selectedId = null; hintId = null; claimPanel.classList.add('hidden'); wrap.classList.remove('claiming'); }
+    processEvents();
+    draw();
+    if (p === HUMAN) pump();
+    return true;
+  }
+  function discard(id) {
+    const legal = game.legalActions(HUMAN).find((a) => a.type === 'discard' && a.tileId === id);
+    if (legal) doAct(legal);
+  }
+
+  table.addEventListener('click', (e) => {
+    const b = e.target.closest('button.hand-tile');
+    if (b) {
+      const id = Number(b.dataset.id);
+      const st = game.state;
+      if (st.phase !== 'turn' || st.turn !== HUMAN) { showMeaning(b.dataset.kind); return; }
+      if (selectedId === id) { discard(id); return; }
+      selectedId = id; ctx.sound.tap(); draw(); return;
+    }
+    const t = e.target.closest('.tile[data-kind]');
+    if (t && t.dataset.kind) showMeaning(t.dataset.kind);
+  });
+
+  // ---- AI pump
+  const delay = () => {
+    const s = ctx.store.load().settings;
+    return s.animSpeed === 'off' ? 60 : s.aiDelay ?? 600;
+  };
+  function aiAct(q) {
+    const view = game.view(q);
+    const legal = game.legalActions(q);
+    if (!legal.length) return;
+    let a;
+    try { a = G ? G.bot(q, legal, game.state.phase) : S.bots[q].chooseAction(view, legal, rules); } catch (e) { console.error('AI error', e); }
+    if (!a || !legal.some((x) => JSON.stringify(x) === JSON.stringify(a))) {
+      // keep the game moving even if a bot misbehaves
+      a = legal.find((x) => x.type === 'win') || legal.find((x) => x.type === 'pass') || legal.find((x) => x.type === 'discard') || legal[0];
+      if (!legal.includes(a)) a = legal[0];
+    }
+    doAct(a, q);
+  }
+  async function pump() {
+    if (pumping) return;
+    pumping = true;
+    try {
+      while (alive) {
+        const st = game.state;
+        if (st.phase === 'handEnd') { if (G) await narrate(); draw(); showHandEnd(); break; }
+        if (st.phase === 'gameEnd') { draw(); showGameEnd(); break; }
+        if (st.phase === 'turn') {
+          if (G) await narrate();
+          if (!alive) break;
+          if (st.turn === HUMAN) { draw(); guideHuman(); break; }
+          draw();
+          await sleep(delay());
+          if (!alive) break;
+          aiAct(st.turn);
+          continue;
+        }
+        if (st.phase === 'claim') {
+          for (const q of [1, 2, 3]) if (game.state.phase === 'claim' && game.legalActions(q).length) aiAct(q);
+          if (G) await narrate();
+          if (game.state.phase === 'claim' && game.legalActions(HUMAN).length) { draw(); showClaim(); guideHuman(); break; }
+          await sleep(Math.min(250, delay() / 2));
+          continue;
+        }
+        break;
+      }
+    } finally { pumping = false; }
+  }
+
+  // ---- claim prompt
+  function showClaim() {
+    const v = game.view(HUMAN);
+    const legal = game.legalActions(HUMAN);
+    const c = v.claim; if (!c) return;
+    const k = c.tile.kind;
+    const from = v.players[c.from];
+    const rel = (c.from - HUMAN + 4) % 4;
+    const where = ['', 'on your right', 'opposite you', 'on your left'][rel];
+    const explain = [];
+    const btns = legal.map((a) => {
+      let label, tiles = null, cls = 'btn-jade', ui;
+      if (a.type === 'win') { label = 'Win! 食糊'; cls = 'btn-gold glow'; ui = 'winButton'; explain.push(`**Win:** this ${nameOf(k)} completes your hand!`); }
+      else if (a.type === 'pung') { label = 'Pung 碰'; tiles = [k, k, k]; ui = 'pungButton'; explain.push(`**Pung:** you have two ${nameOf(k)} — take this one to make three of a kind. The set is laid face up and then you discard.`); }
+      else if (a.type === 'kong') { label = 'Kong 槓'; tiles = [k, k, k, k]; ui = 'kongButton'; explain.push(`**Kong:** you hold three ${nameOf(k)}; with this one you have all four. You'll draw a replacement tile.`); }
+      else if (a.type === 'chow') { label = 'Chow 上'; tiles = a.kinds; ui = 'chowButton'; if (!explain.some((x) => x.startsWith('**Chow'))) explain.push(`**Chow:** a run of three in a row. Only allowed because ${from.name} is on your left — the player just before you.`); }
+      else { label = 'Pass'; cls = ''; ui = 'passButton'; }
+      return h('button.btn.btn-big', { type: 'button', class: cls, 'data-ui': ui, onclick: () => doAct(a) },
+        h('span', {}, label), tiles ? h('span.mini', { html: tiles.map((x) => tileSVG(x, { size: 24, depth: 'flat', labels: false })).join('') }) : null);
+    });
+    claimPanel.replaceChildren(
+      h('div.claim-head', {},
+        h('div.claim-tile', { html: tileSVG(k, { size: 56, highlighted: true }) }),
+        h('div', {},
+          h('div.claim-title', { html: `${esc(from.name)} <span class="muted">(${where})</span> discarded <b>${esc(nameOf(k))}</b> <span class="zh">${describe(k).zh}</span>` }),
+          h('div.claim-explain', { html: explain.map((x) => richText(x)).join('<br>') }))),
+      h('div.claim-btns', {}, btns),
+      h('div.claim-foot', {}, h('button.btn.btn-small.btn-quiet', { type: 'button', onclick: () => showHint(), html: `${ICONS.hint} What would Master Kong do?` })));
+    claimPanel.classList.remove('hidden');
+    wrap.classList.add('claiming');
+    requestAnimationFrame(() => claimPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+  }
+
+  // ---- hint
+  async function showHint() {
+    if (G) { const m = G.peek(); if (m?.guided) { say(m); return; } }
+    const v = game.view(HUMAN);
+    const legal = game.legalActions(HUMAN);
+    if (!legal.length || v.phase === 'handEnd') { toast('Nothing to decide right now — wait for your turn.'); return; }
+    let res = null;
+    try { res = S.ai.hint(v, legal, rules); } catch (e) { console.error(e); }
+    if (!res) { toast('No hint available.'); return; }
+    const a = res.action;
+    let what;
+    if (a.type === 'discard') { what = `I would discard the **${nameOf(a.kind)}** [[${a.kind}]].`; hintId = a.tileId; selectedId = a.tileId; draw(); }
+    else if (a.type === 'pass') what = 'I would **pass** on this one.';
+    else if (a.type === 'win') what = '**Win!** Your hand is complete — declare it!';
+    else if (a.type === 'chow') what = `I would **chow** to make ${a.kinds.map((x) => `[[${x}]]`).join('')}.`;
+    else what = `I would **${a.type}**${a.kind ? ` the ${nameOf(a.kind)}` : ''}.`;
+    const reasons = (res.reasons || []).map((r) => `• ${r}`).join('\n');
+    const alts = (res.alternatives || []).slice(0, 3).map((x) => x.note || x.text || (x.action ? x.action.type : '')).filter(Boolean);
+    modal(h('div', {}, meiSays(`${what}${reasons ? `\n${reasons}` : ''}`, { pose: 'wink', note: alts.length ? `Other choices: ${alts.join(' · ')}` : null })),
+      { title: `${ICONS.hint} Hint`, closeLabel: 'Thanks!' });
+  }
+
+  // ---- event log ("Why did that happen?")
+  function openLog() {
+    const items = [...S.log].reverse().slice(0, 160);
+    const box = h('div.log', {}, items.map((e) => h('div.log-item', { class: `t-${e.type}` },
+      h('span.log-hand', {}, `#${e.hand ?? ''}`), h('span', { html: richText(e.text || '') }))));
+    modal(h('div', {},
+      h('p.muted.small', {}, 'Everything that has happened, newest first, explained in plain English.'),
+      box), { title: `${ICONS.why} Why did that happen?`, wide: true });
+  }
+
+  // ---- table options
+  function tableMenu() {
+    const s = ctx.store.load().settings;
+    const speed = h('div.seg', {}, [['slow', 'Slow', 1100], ['normal', 'Normal', 600], ['fast', 'Fast', 250]].map(([id, label, ms]) =>
+      h('button', { type: 'button', 'aria-pressed': String((s.aiDelay ?? 600) === ms), onclick: (e) => { ctx.store.update((p) => { p.settings.aiDelay = ms; return p; }); [...e.currentTarget.parentNode.children].forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, label)));
+    const m = modal(h('div', {},
+      h('div.set-row', {}, h('div.lbl', { html: '<b>Computer speed</b><span>How long each computer player takes per turn.</span>' }), speed),
+      h('div.set-row', {}, h('div.lbl', { html: `<b>This game</b><span>${S.cfg.length === 'full' ? 'Full game' : 'East round'} · min ${S.cfg.minFaan} faan · opponents ${S.cfg.diffs.join(', ')}</span>` })),
+      h('div.btn-row', { style: { marginTop: '.8rem' } },
+        h('a.btn', { href: '#/scoring/reference', onclick: () => m.close() }, 'Scoring hands'),
+        h('a.btn', { href: '#/tiles', onclick: () => m.close() }, 'Tile gallery'),
+        h('button.btn.btn-primary', { type: 'button', onclick: () => { m.close(); if (confirm('Abandon this game and set up a new one?')) { session = null; ctx.navigate('#/play'); } } }, 'New game…'))),
+    { title: 'Table options' });
+  }
+
+  // ---- hand end
+  function showHandEnd() {
+    const r = game.state.result;
+    if (!r || S.shownHandEnd === r.handNumber) return;
+    S.shownHandEnd = r.handNumber;
+    const players = game.state.players;
+    const body = h('div.hand-end');
+    if (r.type === 'win') {
+      const w = r.winner;
+      const winHand = r.hands[w];
+      let marked = false;
+      const ms = 46 > window.innerWidth / 16 ? Math.floor(window.innerWidth / 17) : 40;
+      body.append(
+        meiSays(w === HUMAN ? (r.selfDrawn ? 'You drew the winning tile yourself — **self-drawn**! Everyone pays you. 好嘢!' : 'You won! Wonderful — let\'s count your faan.')
+          : r.from === HUMAN ? `${players[w].name} won on **your** discard, so you pay for the whole hand. Don't worry — it happens to everyone!`
+            : `${players[w].name} won this hand. Let's see how they did it.`, { pose: w === HUMAN ? 'cheer' : r.from === HUMAN ? 'thinking' : 'explain', size: 84, compact: true }),
+        h('div.he-hand', {},
+          h('div.pick-hand', { html: winHand.map((k) => { const hl = !marked && k === r.winTile && (marked = true); return `<span class="tile" data-kind="${k}">${tileSVG(k, { size: ms, highlighted: hl })}</span>`; }).join('')
+            + (r.melds[w] || []).map((m) => meldHTML(m, ms)).join('') + bonusHTML((r.bonus[w] || []).map((kind) => ({ kind })), Math.round(ms * 0.8), (w - game.state.dealer + 4) % 4) })),
+        h('p.center.small.muted', {}, r.score?.decompositionText ? `Split: ${r.score.decompositionText}` : ''),
+        r.score ? billEl(r.score.items, r.score.faan) : null,
+        r.score ? h('p.small', { html: richText(`${r.score.faan} faan = **${r.score.basePoints} points**. ${r.selfDrawn ? 'Self-drawn, so each other player pays.' : `${players[r.from].name} discarded the winning tile and pays.`}`) }) : null);
+    } else {
+      body.append(meiSays('The wall ran out and nobody won — a **draw** (流局). Nobody pays, and the dealer deals again.', { pose: 'tea', size: 84, compact: true }));
+    }
+    body.append(h('table.history', {}, h('tbody', {}, players.map((pl, q) => h('tr', {},
+      h('td', { html: `<span class="zh">${WIND_ZH[game.view(q).seatWind]}</span> ${esc(pl.name)}${q === HUMAN ? ' (you)' : ''}` }),
+      h('td.d', { class: r.deltas[q] > 0 ? 'up' : r.deltas[q] < 0 ? 'down' : '' }, r.deltas[q] > 0 ? `+${r.deltas[q]}` : String(r.deltas[q])),
+      h('td', {}, String(r.scores[q])))))));
+    if (r.next) body.append(h('p.small.muted', {}, r.next.gameOver ? 'That was the last hand.' : r.next.dealerStays ? 'The dealer stays East for the next hand.' : `Next hand: ${players[r.next.dealer].name} becomes dealer (East).`));
+    // everyone's tiles
+    body.append(h('details', {}, h('summary', { style: { cursor: 'pointer', fontWeight: 650, margin: '.4rem 0' } }, 'See everyone\'s tiles'),
+      ...players.map((pl, q) => h('div', { style: { margin: '.4rem 0' } }, h('div.small', { style: { fontWeight: 700 } }, pl.name),
+        h('div.pick-hand', { style: { justifyContent: 'flex-start' }, html: r.hands[q].map((k) => tileSVG(k, { size: 30, depth: 'flat' })).join('') + (r.melds[q] || []).map((m) => meldHTML(m, 26)).join('') })))));
+    const title = r.type === 'win' ? `${r.winner === HUMAN ? 'You win!' : `${esc(players[r.winner].name)} wins`} · ${r.score?.faan ?? 0} faan` : 'Draw 流局';
+    if (G) {
+      if (G.script.result?.say) body.firstChild.replaceWith(meiSays(G.script.result.say, { pose: 'cheer', size: 84, compact: true }));
+      const at = ctx.store.load().lessons[G.lessonId]?.at;
+      modal(body, { title, wide: true, closeLabel: null, persistent: true, actions: [{ label: 'Back to the lesson ›', primary: true, onClick: () => { session = null; ctx.navigate(`#/learn/${encodeURIComponent(G.lessonId)}/${(at ?? 0) + 1}`); } }] });
+      return;
+    }
+    modal(body, { title, wide: true, closeLabel: null, persistent: true, actions: [{ label: r.next?.gameOver ? 'See final results ›' : 'Next hand ›', primary: true, onClick: () => { doAct({ type: 'next' }); } }] });
+  }
+
+  // ---- game end
+  function showGameEnd() {
+    if (document.querySelector('.modal-back.in')) return;
+    S.finished = true;
+    const st = game.state;
+    const ranking = st.final?.ranking || [0, 1, 2, 3].sort((a, b) => st.scores[b] - st.scores[a]);
+    const placement = ranking.indexOf(HUMAN) + 1;
+    if (!S.trainingUsed && !S.rankResult) {
+      S.rankResult = applyGameResult(ctx.store.load(), { placement, difficulty: S.cfg.diffs, length: S.cfg.length, score: st.scores[HUMAN] });
+      ctx.store.save(S.rankResult.profile);
+    }
+    let rankBox;
+    if (S.trainingUsed) {
+      rankBox = h('p.feedback.bad', {}, 'Training view was on during this game, so it doesn\'t count towards your rank.');
+    } else {
+      const res = S.rankResult;
+      const d = res.change.delta;
+      rankBox = h('div.card', {},
+        h('div.prof-head', {}, h('span.rank-badge', { class: res.change.after.index < 10 ? 'kyu' : '' }, rankName(res.change.after.index).split(' ')[0]),
+          h('div', {}, h('div', { style: { fontWeight: 750, fontSize: '1.15rem' } }, rankName(res.change.after.index, { long: true })),
+            h('div.muted', {}, `${d >= 0 ? '+' : ''}${d} rank points${res.promoted ? ' — promoted!' : res.demoted ? ' — dropped a rank' : ` (now ${res.change.after.points})`}`),
+            res.promoted ? h('div.chip.jade', {}, res.change.after.index >= 10 ? 'Promoted! 昇段' : 'Promoted! 昇級') : res.demoted ? h('div.chip.red', {}, 'Dropped a rank') : null)));
+    }
+    const body = h('div', {},
+      meiSays(placement === 1 ? 'First place! I knew you had it in you. 恭喜!' : placement === 2 ? 'Second place — a very good game!' : placement === 3 ? 'Third place. Every game teaches you something new.' : 'Fourth this time — but you learned a lot. Shall we play again?', { pose: placement <= 2 ? 'cheer' : 'tea', size: 84, compact: true }),
+      h('table.history', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Place'), h('th', {}, 'Player'), h('th', {}, 'Score'))),
+        h('tbody', {}, ranking.map((q, i) => h('tr', { style: q === HUMAN ? { fontWeight: 750 } : {} }, h('td', {}, ['1st', '2nd', '3rd', '4th'][i]), h('td', {}, `${st.players[q].name}${q === HUMAN ? ' (you)' : ''}`), h('td', {}, String(st.scores[q])))))),
+      rankBox);
+    modal(body, { title: 'Game over', wide: true, closeLabel: null, persistent: true, actions: [
+      { label: 'Play again', primary: true, onClick: () => { newGame(S.cfg, ctx).then(() => ctx.navigate('#/play')); } },
+      { label: 'Profile & rank', onClick: () => ctx.navigate('#/profile') },
+      { label: 'Home', onClick: () => ctx.navigate('#/') }] });
+  }
+
+  const onResize = () => draw();
+  window.addEventListener('resize', onResize);
+  processEvents();
+  draw();
+  pump();
+  if (game.state.phase === 'claim' && game.legalActions(HUMAN).length) showClaim();
+
+  return () => { alive = false; window.removeEventListener('resize', onResize); document.querySelectorAll('.modal-back').forEach((m) => m.remove()); };
+}
+
+export async function render(main, params, ctx) {
+  if (params[0] === 'script') {
+    if (!session?.guide || session.guide.script.id !== params[1] || session.finished) await newGuidedGame(params[1], params[2] || '', ctx);
+    return renderTable(main, ctx);
+  }
+  if (session?.guide) session = null; // leaving a guided game for normal play
+  if (params[0] === 'new') session = null;
+  if (session && !session.finished && params[0] !== 'setup') return renderTable(main, ctx);
+  renderSetup(main, ctx);
+  return () => {};
+}
+
+// test hook (used by screenshots / Playwright checks only)
+export const _debug = { get session() { return session; } };

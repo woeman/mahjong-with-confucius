@@ -1,0 +1,14 @@
+<!doctype html><html><body style="margin:0;background:#888"><script type="module">
+import * as THREE from '../src/vendor/three/three.module.min.js';
+import { GLTFLoader } from '../src/vendor/three/addons/loaders/GLTFLoader.js';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1200, 500); document.body.append(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace;
+const s = new THREE.Scene(); s.background = new THREE.Color(0x9a9a9a);
+s.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(2,4,5); s.add(d);
+const cam = new THREE.PerspectiveCamera(30, 1200/500, 0.1, 100); cam.position.set(0, 1.0, 6.5); cam.lookAt(0, 0.9, 0);
+const names = ['confucius','laozi','zhuangzi','buddha']; const L = new GLTFLoader(); const info = [];
+await Promise.all(names.map(async (n, i) => { const g = await L.loadAsync('../assets/models/' + n + '.glb');
+  const box = new THREE.Box3().setFromObject(g.scene); info.push([n, box.min.toArray().map(v=>v.toFixed(2)), box.max.toArray().map(v=>v.toFixed(2)), g.animations.map(a=>a.name).join(',')]);
+  g.scene.position.x = (i - 1.5) * 1.2; s.add(g.scene); const mx = new THREE.AnimationMixer(g.scene); const cl = g.animations.find(a=>a.name===(new URLSearchParams(location.search).get('clip')||'Idle')); mx.clipAction(cl).play(); mx.update(1.0); }));
+r.render(s, cam); window.INFO = info; window.DONE = true;
+</script></body></html>
