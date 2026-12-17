@@ -19,11 +19,9 @@ export function decide(setting) {
   if (setting === 'still') return 'still';
   if (!webglOK() || state.failed) return 'still';
   if (setting === 'on') return 'live';
-  // Auto: the painted garden on phones (light to download, easy on the battery), the living 3D garden on bigger screens
-  if (phone()) return 'still';
+  // Auto: the living 3D garden everywhere it can run; the painted garden without WebGL or with "reduce motion"
   return reducedMotion() ? 'still' : 'live';
 }
-function phone() { try { return matchMedia('(max-width: 760px)').matches; } catch { return false; } }
 
 /** Which painting fits the time and weather: 'dawn' | 'dusk' | 'night' | 'rain'. */
 export function paintMood(time = state.time, weather = state.weather, hour = new Date().getHours()) {

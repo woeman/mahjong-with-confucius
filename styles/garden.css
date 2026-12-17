@@ -303,3 +303,8 @@ html.garden-still .table {
 }
 html.garden-still .opp { background: rgba(14, 34, 26, .5); backdrop-filter: blur(3px); }
 html.garden-still .me { background: rgba(14, 34, 26, .55); backdrop-filter: blur(3px); }
+/* living garden on phones: a glassier title plaque so the pond and its lily pads show through */
+@media (max-width: 700px) {
+  html.garden-live .home-hero { background: linear-gradient(160deg, rgba(142, 35, 24, .62), rgba(70, 16, 10, .66)); backdrop-filter: blur(1.5px); }
+  html.garden-live .home-hero .hero-sub { display: none; }
+}

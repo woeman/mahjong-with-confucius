@@ -53,7 +53,7 @@ function makeSky(U) {
         float md = dot(d, uMoonDir);
         col += vec3(1.0, 0.96, 0.86) * (smoothstep(0.99955, 0.99975, md) * 1.3 + pow(max(md, 0.0), 300.0) * 0.35 + pow(max(md, 0.0), 30.0) * 0.06) * uMoon;
         // drifting clouds, thin and painterly; thicker and faster with weather
-        vec2 uv = d.xz / max(d.y + 0.12, 0.05) * 0.9 + vec2(uTime * (0.004 + uCloud * 0.006), uTime * 0.0015);
+        vec2 uv = d.xz / max(d.y + 0.12, 0.05) * 0.9 + vec2(uTime * (0.011 + uCloud * 0.008), uTime * 0.004);
         float c = smoothstep(0.6 - uCloud * 0.42, 0.82 - uCloud * 0.3, fbm(uv * 1.3));
         vec3 cloud = mix(uCloudCol, uCloudCol * 0.82, smoothstep(0.1, 0.5, h) * uCloud);
         col = mix(col, cloud, c * smoothstep(0.0, 0.2, h) * (0.7 + uCloud * 0.28));
@@ -615,15 +615,19 @@ function makeLilies(quality) {
   function update(t) {
     for (let i = 0; i < n; i++) {
       const d = data[i];
-      p.set(d.x + Math.sin(t * 0.1 + d.ph) * 0.06, 0.012 + Math.sin(t * 0.9 + d.ph) * 0.006, d.z + Math.cos(t * 0.08 + d.ph) * 0.06);
-      q.setFromEuler(new THREE.Euler(Math.sin(t * 0.7 + d.ph) * 0.03, d.rot + Math.sin(t * 0.05 + d.ph) * 0.15, 0));
+      // each pad rides the passing swell: it bobs, tips, drifts on a slow loop and turns a little
+      const swell = Math.sin(t * 0.9 + d.x * 0.45 + d.z * 0.3 + d.ph * 0.3);
+      p.set(d.x + Math.sin(t * 0.12 + d.ph) * 0.22, 0.032 + swell * 0.028, d.z + Math.cos(t * 0.1 + d.ph) * 0.22);
+      q.setFromEuler(new THREE.Euler(Math.cos(t * 0.9 + d.x * 0.45 + d.z * 0.3 + d.ph * 0.3) * 0.07, d.rot + Math.sin(t * 0.06 + d.ph) * 0.45, Math.sin(t * 0.75 + d.ph) * 0.05));
       s.set(d.s, 1, d.s); m4.compose(p, q, s); pads.setMatrixAt(i, m4);
     }
     pads.instanceMatrix.needsUpdate = true;
-    for (const x of fl) { x.f.position.y = 0.03 + Math.sin(t * 0.9 + x.ph) * 0.008; x.f.rotation.z = Math.sin(t * 0.6 + x.ph) * 0.04; }
+    for (const x of fl) { x.f.position.y = 0.04 + Math.sin(t * 0.9 + x.ph) * 0.026; x.f.rotation.z = Math.sin(t * 0.6 + x.ph) * 0.08; x.f.rotation.x = Math.cos(t * 0.7 + x.ph) * 0.05; }
   }
   update(0);
-  return { group: G, update };
+  /** Where a pad is now (for the little rings it makes as it bobs). */
+  const padAt = (i) => { const d = data[i % n]; return { x: d.x, z: d.z }; };
+  return { group: G, update, padAt, count: n };
 }
 
 // Koi: little orange/white/gold fish gliding in loops under the surface.
@@ -1082,6 +1086,7 @@ export async function createGarden(canvas, { quality = 'high', base = '' } = {})
   const clock = new THREE.Clock();
   let t = 0, running = false, raf = 0, last = 0, nextRipple = 2, nextChat = 8;
   const minFrame = lowQ ? 1 / 30 : 0;
+  const camFloat = new THREE.Vector3(), lookFloat = new THREE.Vector3();
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (minFrame && (now - last) / 1000 < minFrame) return;
@@ -1102,9 +1107,10 @@ export async function createGarden(canvas, { quality = 'high', base = '' } = {})
       const k = koi.fish[Math.floor(Math.random() * koi.fish.length)];
       const rp = water.material.uniforms.uRipples.value;
       const slot = rp.reduce((best, v, i) => (v.z < rp[best].z ? i : best), 0);
-      const p = Math.random() < 0.7 ? k.f.position : { x: rr(-10, 10), z: rr(-10, 10) };
-      rp[slot].set(p.x, p.z, t, rr(0.6, 1));
-      nextRipple = t + rr(1.5, 4);
+      const u = Math.random();
+      const p = u < 0.45 ? k.f.position : u < 0.85 ? lilies.padAt(Math.floor(Math.random() * lilies.count)) : { x: rr(-10, 10), z: rr(-10, 10) };
+      rp[slot].set(p.x, p.z, t, rr(0.5, 1));
+      nextRipple = t + rr(0.9, 2.6);
     }
     for (const fp of Object.values(state.cast)) fp.update?.(dt);
     // camera
@@ -1114,9 +1120,12 @@ export async function createGarden(canvas, { quality = 'high', base = '' } = {})
       SHOTS[idx](u, wantPos, wantLook, camera.aspect);
     } else if (state.mode === 'home') {
       orbit += dt * 0.025;
-      const r = camera.aspect < 0.8 ? 13 : 12.5;
-      wantPos.set(Math.sin(orbit) * r, 3.4 + Math.sin(t * 0.07) * 0.4, Math.cos(orbit) * r);
-      wantLook.set(0, camera.aspect < 0.8 ? FLOOR - 1.6 : FLOOR - 0.9, 0); // pavilion sits in the upper part of the screen, above the menu
+      // phones: further back and higher, so the pavilion floats small in the upper part of the screen with
+      // open water, lily pads and sky around it, above the menu
+      const tall = camera.aspect < 0.8;
+      const r = tall ? 19 : 12.5;
+      wantPos.set(Math.sin(orbit) * r, (tall ? 5.2 : 3.4) + Math.sin(t * 0.07) * 0.4, Math.cos(orbit) * r);
+      wantLook.set(0, tall ? FLOOR - 3.2 : FLOOR - 0.9, 0);
     } else if (state.mode === 'play' || state.mode === 'learn') {
       // tiny breathing motion so it never looks frozen
       wantPos.x += Math.sin(t * 0.3) * 0.0008; wantPos.y += Math.sin(t * 0.21) * 0.0006;
@@ -1130,7 +1139,11 @@ export async function createGarden(canvas, { quality = 'high', base = '' } = {})
       if (f && f.kind === 'idle') f.play(Math.random() < 0.75 ? 'talk' : Math.random() < 0.6 ? 'point' : 'bow');
       nextChat = t + rr(12, 30);
     }
-    camera.position.copy(camPos); camera.lookAt(camLook);
+    // the whole view floats gently, like sitting in a boat on the pond
+    const fl = state.mode === 'relax' ? 0.4 : 1;
+    camFloat.set(Math.sin(t * 0.23) * 0.16 * fl, Math.sin(t * 0.31 + 1) * 0.1 * fl, Math.cos(t * 0.19) * 0.14 * fl);
+    camera.position.copy(camPos).add(camFloat); camera.lookAt(lookFloat.copy(camLook).addScaledVector(camFloat, 0.35));
+    camera.rotation.z += Math.sin(t * 0.17) * 0.006 * fl;
     sky.position.copy(camera.position);
     renderer.render(scene, camera);
   }
