@@ -36,7 +36,7 @@ export default lesson({
   { type: 'say', pose: 'explain',
     text: 'Faan come from **how** you won and **what** your hand contains. Don\'t try to memorise them all today — the app adds everything up and shows you a little bill.' },
   { type: 'say', pose: 'point', ui: { point: 'menu' },
-    text: 'Most Hong Kong tables need at least **3 faan** to win — we say 三番起糊, "saam1 faan1 hei2 wu4". A smaller hand isn\'t allowed to win. While you\'re learning you can lower this to 0 or 1 in Settings.' },
+    text: 'Most Hong Kong tables need at least **3 faan** to win — we say 三番起糊, "saam1 faan1 hei2 wu4". A smaller hand isn\'t allowed to win. In this app your games start at **1 faan** while you learn, so almost any complete hand can win. Move up to 3 in Settings when you\'re ready.' },
   { type: 'show', pose: 'laugh', groups: [{ tiles: '123m', caption: 'exposed chow' }, { tiles: '456p 789s 111s 55s', caption: 'concealed' }, { tiles: 'f2', caption: 'flower (not yours)' }],
     text: 'A complete hand worth **0 faan** is a **chicken hand**, 雞糊 ("gai1 wu4"). It\'s a real win, but a plain one — only allowed when the minimum is 0.' },
   { type: 'say', pose: 'cheer', tiles: '123m 456m 789p 234s 55s', highlight: [13],

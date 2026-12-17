@@ -62,7 +62,7 @@ function renderSetup(main, ctx) {
       h('details', {}, h('summary', { style: { cursor: 'pointer', fontWeight: 650, padding: '.4rem 0' } }, 'Set each opponent separately'), perOpp),
       h('div.set-row', {}, h('div.lbl', { html: '<b>Game length</b><span>East round: at least 4 hands (about 20–30 min). Full game: all four winds, 16+ hands.</span>' }),
         seg([['east', 'East round'], ['full', 'Full game']], () => cfg.length, (v) => { cfg.length = v; })),
-      h('div.set-row', {}, h('div.lbl', { html: '<b>Minimum faan to win</b><span>Hong Kong tables usually need 3. Use 0 or 1 while learning — any complete hand can win.</span>' }),
+      h('div.set-row', {}, h('div.lbl', { html: '<b>Minimum faan to win</b><span>Start at 1 while you learn: almost any complete hand wins. Real Hong Kong tables usually need 3 — move up when you're ready.</span>' }),
         seg([[0, '0'], [1, '1'], [3, '3']], () => cfg.minFaan, (v) => { cfg.minFaan = v; })),
       h('label.switch.set-row', {}, h('span.lbl', { html: '<b>Training: show all tiles</b><span>See everyone\'s hands and the next tiles in the wall. Great for learning — games with this on don\'t count for rank.</span>' }),
         (() => { const i = h('input', { type: 'checkbox' }); i.checked = cfg.showAll; i.onchange = () => { cfg.showAll = i.checked; }; return i; })()),

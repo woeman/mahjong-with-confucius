@@ -17,7 +17,7 @@ export const DEFAULT_SETTINGS = {
   ambVol: 0.5,
   animSpeed: 'normal',     // 'slow' | 'normal' | 'fast' | 'off'
   aiDelay: 600,            // ms per AI turn
-  minFaan: 3,
+  minFaan: 1,              // 1 while learning (fewer draws); Hong Kong tables usually play 3
   length: 'east',          // 'east' (one round) | 'full' (four rounds)
   difficulty: 'easy',      // default difficulty for all opponents
   sound: true,
@@ -32,7 +32,7 @@ export const AVATARS = ['plum', 'orchid', 'chrysanthemum', 'bamboo', 'crane', 'c
 
 export function defaultProfile() {
   return {
-    version: 1,
+    version: 2,
     name: 'Player',
     avatar: 'plum',
     createdAt: new Date().toISOString(),
@@ -48,6 +48,11 @@ export function defaultProfile() {
 export function normalize(p) {
   const d = defaultProfile();
   if (!p || typeof p !== 'object') return d;
+  // Version 2: beginners start at 1 faan. Profiles saved with the old default of 3 move to 1 once.
+  if ((p.version || 1) < 2) {
+    if (p.settings && p.settings.minFaan === 3) p = { ...p, settings: { ...p.settings, minFaan: 1 } };
+    p = { ...p, version: 2 };
+  }
   return {
     ...d, ...p,
     rank: { ...d.rank, ...(p.rank || {}) },

@@ -5,9 +5,9 @@ import { KIND_INDEX, INDEX_KIND, N_KINDS, scoreHand } from '../engine/index.js';
 import { buildContext, rankDiscards, evaluateClaim, evaluateTurnKong, handValue, rankIdx } from './analysis.js';
 
 export const LEVELS = {
-  easy: { defence: 'none' },
-  normal: { defence: 'light', claimMargin: 0.12 },
-  hard: { defence: 'full', claimMargin: 0.08 },
+  easy: { defence: 'none', claimMargin: -0.05, slip: 0.7, slipBand: 1 },
+  normal: { defence: 'light', claimMargin: 0.12, slip: 0.3, slipBand: 0.15 },
+  hard: { defence: 'light', claimMargin: 0.15 },
 };
 
 /** Score the hand as it would be if `action` ('win') were taken now. */
@@ -47,7 +47,7 @@ export function analyse(view, legal, rules, level = 'hard') {
         const act = discards.find((a) => a.kind === d.kind);
         if (!act || seen.has(d.kind)) continue;
         seen.add(d.kind);
-        ranked.push({ action: act, score: d.score, info: { kind: 'discard', ...d } });
+        ranked.push({ action: act, score: d.score, info: { ...d, tile: d.kind, kind: 'discard' } });
       }
     }
     for (const k of legal.filter((a) => a.type === 'kong')) {
