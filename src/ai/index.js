@@ -84,6 +84,28 @@ export function hint(view, legalActions, rules = HK_RULES) {
 }
 
 /**
+ * Master Kong's after-hand review: was `chosen` a clearly weaker choice than the best one here?
+ * Returns null when the move was fine (or close enough), else { gap, best, reason, missedWin }.
+ * `gap` is how much hand value was given up (bigger = more worth mentioning; a missed win is 100).
+ */
+export function reviewMove(view, legalActions, chosen, rules = HK_RULES) {
+  const legal = safeLegal(legalActions);
+  if (!chosen || legal.length < 2 || chosen.type === 'next') return null;
+  const win = legal.find((a) => a.type === 'win');
+  if (win && chosen.type !== 'win') return { gap: 100, best: win, missedWin: true, reason: 'Your hand was complete, so you could have won right there.' };
+  const { ctx, ranked } = analyse(view, legal, rules, 'hard');
+  const top = ranked[0];
+  if (!top || sameAction(top.action, chosen)) return null;
+  const mine = ranked.find((r) => sameAction(r.action, chosen));
+  if (!mine) return null;
+  const gap = top.score - mine.score;
+  const threshold = view.phase === 'claim' ? 0.3 : 0.25;
+  if (!(gap >= threshold)) return null;
+  const reasons = reasonsFor(view, top, ctx, rules, { level: 'hard', you: true, ranked });
+  return { gap, best: top.action, reason: reasons?.[0] || '', missedWin: false };
+}
+
+/**
  * Explain an action after the fact. `view` should be the acting player's view at decision time
  * (then the explanation uses their hand). If `opts.player` (or action.player) names someone other
  * than view.me, only public information is used.

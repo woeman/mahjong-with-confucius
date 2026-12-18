@@ -253,3 +253,12 @@ main.lesson { max-width: 900px; }
 .quick-card { border: 2px solid var(--gold-leaf, var(--gold)) !important; }
 .quick-card .lesson-num { background: var(--jade, #2f6b52); color: #fff; }
 .course-title { margin: 1rem 0 .5rem; display: inline-block; padding: .25rem .9rem; border-radius: 999px; background: var(--silk-glass, rgba(252,246,232,.92)); border: 1px solid rgba(194,154,69,.6); font-size: 1.15rem; }
+
+/* puzzle of the day on the home screen */
+.daily-puzzle { margin: .2rem 0 1rem; }
+html.garden-on .daily-puzzle { background: var(--silk-glass, rgba(252,246,232,.94)); }
+.daily-puzzle .panel-title { margin-bottom: .1rem; }
+.daily-puzzle .dp-q { font-size: 1.05rem; margin: .5rem 0 .7rem; }
+.daily-puzzle .dp-tiles { margin: .4rem 0; }
+.daily-puzzle .choices { display: grid; gap: .5rem; }
+.daily-puzzle .choice:disabled { opacity: .75; } .daily-puzzle .choice.right:disabled { opacity: 1; color: var(--ink); }

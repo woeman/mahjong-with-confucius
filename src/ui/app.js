@@ -2,6 +2,7 @@
 // render(main, params, ctx) and may return a cleanup function.
 import { createStore } from '../profile/store.js';
 import { setTileDefaults } from './tiles-svg.js';
+import { setBigTiles } from './play-table.js';
 import { setSound, sound } from './sound.js';
 import { h, $ } from './dom.js';
 import { applyArt } from './art.js';
@@ -24,6 +25,7 @@ const ROUTES = {
 
 export function applySettings(s = store.load().settings) {
   setTileDefaults({ labels: !!s.tileLabels, back: s.tileBack || 'jade' });
+  setBigTiles(s.bigTiles);
   setSound(s.sound);
   const root = document.documentElement;
   const dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);

@@ -10,9 +10,18 @@ export const WIND_ZH = { wE: '東', wS: '南', wW: '西', wN: '北' };
 export const WIND_EN = { wE: 'East', wS: 'South', wW: 'West', wN: 'North' };
 export const POS = ['bottom', 'right', 'top', 'left']; // relative position of player (p - me) % 4
 
+let bigTiles = false;
+/** Settings → "Bigger tiles": larger hand, discards and sets for easier reading and tapping. */
+export function setBigTiles(on) { bigTiles = !!on; }
+
 export function sizes() {
   const W = window.innerWidth, H = window.innerHeight;
   const phone = W < 760;
+  if (phone && bigTiles) {
+    // three rows of five: about 40% larger tiles than the usual two rows of seven
+    const avail = W - 50;
+    return { phone, twoRows: true, rows: 3, hand: Math.min(70, Math.floor((avail - 4 * 4) / 5)), meld: 30, pond: Math.max(24, Math.min(30, Math.floor((W - 40) / 13))), oppMeld: 20, back: 15, center: 'small' };
+  }
   if (phone) {
     const avail = W - 50;
     const one = Math.floor((avail - 13 * 3) / 14);
@@ -21,7 +30,13 @@ export function sizes() {
     return { phone, twoRows, hand: twoRows ? two : Math.min(54, one), meld: 25, pond: Math.max(19, Math.min(24, Math.floor((W - 40) / 16))), oppMeld: 17, back: 13, center: 'small' };
   }
   const tableW = Math.min(W, 1400);
-  const hand = Math.max(44, Math.min(66, Math.floor((tableW - 420) / 15.5), Math.floor((H - 520) / 1.5)));
+  let hand = Math.max(44, Math.min(66, Math.floor((tableW - 420) / 15.5), Math.floor((H - 520) / 1.5)));
+  if (bigTiles) {
+    // desktop: up to a third larger, in two rows if one row no longer fits
+    const big = Math.min(84, Math.round(hand * 1.3));
+    const fitsOne = big * 15 + 14 * 4 < tableW - 80;
+    return { phone, twoRows: !fitsOne, rows: fitsOne ? 1 : 2, hand: big, meld: Math.round(big * 0.6), pond: Math.max(34, Math.min(44, Math.floor((H - 380) / 10))), oppMeld: 30, back: 24, center: 'big' };
+  }
   return { phone, twoRows: false, hand, meld: Math.round(hand * 0.62), pond: Math.max(28, Math.min(36, Math.floor((H - 380) / 12))), oppMeld: 26, back: 22, center: 'big' };
 }
 
@@ -99,8 +114,10 @@ export function meHTML(view, sz, { selectedId, drawnAnim, hintId, legalKongIds =
   const drawnHTML = view.drawn ? `<span class="drawn-gap"></span>${handTiles([view.hand.find((x) => x.id === drawnId)])}` : '';
   if (sz.twoRows) {
     const all = rest;
-    const cut = Math.ceil((all.length + (view.drawn ? 1 : 0)) / 2);
-    handRows = `<div class="hand-row">${handTiles(all.slice(0, cut))}</div><div class="hand-row">${handTiles(all.slice(cut))}${drawnHTML}</div>`;
+    const rows = sz.rows || 2;
+    const per = Math.ceil((all.length + (view.drawn ? 1 : 0)) / rows);
+    const parts = Array.from({ length: rows }, (_, r) => all.slice(r * per, (r + 1) * per));
+    handRows = parts.map((p, r) => `<div class="hand-row">${handTiles(p)}${r === rows - 1 ? drawnHTML : ''}</div>`).join('');
   } else handRows = `<div class="hand-row">${handTiles(rest)}${drawnHTML}</div>`;
   const active = view.phase === 'turn' && view.turn === view.me;
   return `<section class="me${active ? ' is-turn' : ''}" data-p="${view.me}">

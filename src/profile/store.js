@@ -27,6 +27,8 @@ export const DEFAULT_SETTINGS = {
   autoSort: true,
   theme: 'light',          // 'light' | 'dark' | 'auto'
   largeText: false,
+  bigTiles: false,         // larger hand and discards at the table (three rows of five on phones)
+  buzz: true,              // phones that can: a short vibration when it's your move
 };
 
 export const AVATARS = ['plum', 'orchid', 'chrysanthemum', 'bamboo', 'crane', 'carp', 'moon', 'teapot'];
