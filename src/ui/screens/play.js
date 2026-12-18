@@ -337,7 +337,7 @@ function renderTable(main, ctx) {
     actions.append(h('span.grow'),
       (() => {
         const c = coach && coach.key === `${game.events.length}` && coachOn() ? coach : null;
-        if (sel || !c) return h('span.act-hint', {}, sel ? `Selected: ${nameOf(sel.kind)}${c?.action.type === 'discard' && c.action.tileId === sel.id ? ' — Master Kong agrees' : ''}` : 'Your turn — tap a tile to discard');
+        if (sel || !c) return h('span.act-hint', {}, sel ? `Selected: ${nameOf(sel.kind)}${c?.action.type === 'discard' && c.action.tileId === sel.id ? ' — Master Kong agrees' : ''}. Tap it again, or Discard.` : 'Your turn — tap a tile to discard');
         const what = c.action.type === 'discard' ? `Master Kong would throw the ${nameOf(c.action.kind)} (marked)` : c.action.type === 'win' ? 'Master Kong says: declare your win!' : `Master Kong would ${c.action.type}`;
         return h('button.act-hint.coach-line', { type: 'button', onclick: () => showHint() }, `${what} · Why? ›`);
       })(),
@@ -490,6 +490,13 @@ function renderTable(main, ctx) {
     }
     doAct(a, q);
   }
+  /** On short phones the Discard/Win buttons sit below the fold: bring them into view on your turn. */
+  function revealActions() {
+    requestAnimationFrame(() => {
+      const r = actions.getBoundingClientRect();
+      if (r.bottom > innerHeight + 2 && claimPanel.classList.contains('hidden')) actions.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
+  }
   async function pump() {
     if (pumping) return;
     pumping = true;
@@ -501,7 +508,7 @@ function renderTable(main, ctx) {
         if (st.phase === 'turn') {
           if (G) await narrate();
           if (!alive) break;
-          if (st.turn === HUMAN) { draw(); guideHuman(); break; }
+          if (st.turn === HUMAN) { draw(); guideHuman(); revealActions(); break; }
           draw();
           await sleep(delay());
           if (!alive) break;
@@ -540,6 +547,9 @@ function renderTable(main, ctx) {
       // guided game: light up the button Master Kong is asking for
       const gm = S.guide?.peek();
       if (gm?.guided && gm.seat === HUMAN && gm.type === a.type && a.type !== 'win') cls += ' glow guided-pick';
+      // coach mode: light up the button Master Kong recommends
+      const ca = !G ? coachAdvice()?.action : null;
+      if (ca && ca.type === a.type && a.type !== 'win' && (a.type !== 'chow' || (ca.kinds || []).join() === (a.kinds || []).join())) cls += ' glow coach-pick';
       return h('button.btn.btn-big', { type: 'button', class: cls, 'data-ui': ui, onclick: () => doAct(a) },
         h('span', {}, label), tiles ? h('span.mini', { html: tiles.map((x) => tileSVG(x, { size: 24, depth: 'flat', labels: false })).join('') }) : null);
     });
