@@ -238,3 +238,24 @@ main.play { max-width: none; padding: 0; }
 .he-review { margin: .6rem 0; padding: .6rem .8rem; border-radius: 12px; background: var(--jade-soft); border: 1px solid #a9d2be; }
 .he-review h3 { margin: 0 0 .3rem; font-size: 1rem; color: var(--jade-deep); }
 .he-review ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
+/* the rules on one card (Rules button at the table) */
+.rules-card section { margin-bottom: .9rem; }
+.rules-card h3 { margin: 0 0 .3rem; font-size: 1rem; color: var(--cinnabar-deep, #7c2219); }
+.rules-card p { margin: .2rem 0; }
+.rules-card .rc-tiles { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rules-card .rc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.rules-card .rc-list li { display: flex; gap: .6rem; align-items: center; }
+.rules-card .rc-list li .tile-row { flex: none; min-width: 92px; }
+.rules-card .rc-faan { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.rules-card .rc-faan td { padding: .25rem .2rem; border-bottom: 1px solid var(--gold-faint, #efe2c2); }
+.rules-card .rc-faan td.n { text-align: right; font-weight: 700; color: var(--cinnabar-deep, #7c2219); white-space: nowrap; }
+/* milestone seal: slides in at the top of the screen */
+.ms-stamp { position: fixed; z-index: 90; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; gap: .7rem; align-items: center;
+  width: min(92vw, 380px); padding: .6rem .9rem; border-radius: 14px; background: rgba(252, 246, 232, .97); color: var(--ink, #2a1a14);
+  border: 2px solid var(--gold-leaf, #d8b25a); box-shadow: 0 10px 26px rgba(30, 10, 5, .35); animation: ms-in .45s cubic-bezier(.3, 1.4, .5, 1) both; }
+.ms-stamp.out { opacity: 0; transition: opacity .5s; }
+.ms-stamp .ms-seal { flex: none; line-height: 0; animation: seal-stamp .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.ms-stamp .ms-text { display: grid; font-size: .92rem; }
+.ms-stamp .ms-text b { font-size: 1.02rem; color: var(--cinnabar-deep, #7c2219); }
+@keyframes ms-in { from { transform: translate(-50%, -30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ms-stamp, .ms-stamp .ms-seal { animation: none; } }

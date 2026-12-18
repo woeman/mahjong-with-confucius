@@ -262,3 +262,10 @@ html.garden-on .daily-puzzle { background: var(--silk-glass, rgba(252,246,232,.9
 .daily-puzzle .dp-tiles { margin: .4rem 0; }
 .daily-puzzle .choices { display: grid; gap: .5rem; }
 .daily-puzzle .choice:disabled { opacity: .75; } .daily-puzzle .choice.right:disabled { opacity: 1; color: var(--ink); }
+/* profile: milestone seals (grey until earned) */
+.ms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; }
+.ms-item { display: grid; justify-items: center; text-align: center; gap: .15rem; padding: .5rem; border-radius: 12px; border: 1px dashed var(--gold-soft, #d9c08a); opacity: .55; filter: grayscale(1); }
+.ms-item.got { opacity: 1; filter: none; border-style: solid; background: var(--gold-faint, #faf1dc); }
+.ms-item .ms-seal { line-height: 0; }
+.ms-item b { font-size: .9rem; }
+.ms-item .small { font-size: .78rem; opacity: .8; }

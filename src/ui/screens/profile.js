@@ -1,6 +1,7 @@
 // Profile & rank: name, avatar, dan/kyu ladder, stats, lesson progress, game history.
 import { h, esc, toast } from '../dom.js';
-import { avatarSVG } from '../decor.js';
+import { avatarSVG, sealSVG } from '../decor.js';
+import { MILESTONES } from '../../profile/milestones.js';
 import { swapInArt } from '../art.js';
 import { RANKS, rankInfo, rankName, rankProgress } from '../../profile/rank.js';
 import { AVATARS } from '../../profile/store.js';
@@ -50,6 +51,14 @@ export async function render(main, _p, ctx) {
           [['Games played', st.games || 0], ['1st places', pl[0]], ['Hands won', `${st.handsWon || 0} / ${st.handsPlayed || 0}`], ['Self-drawn wins', st.selfDrawn || 0],
             ['Dealt in', st.dealtIn || 0], ['Best hand', `${st.bestFaan || 0} faan`], ['Lessons done', `${done} / ${lessons.length || '–'}`], ['Puzzles right first time', st.puzzlesRight || 0],
           ].map(([a, b]) => h('div.stat', {}, h('b', {}, String(b)), h('span', {}, a))))),
+      h('section.card', {},
+        h('h2.panel-title', { html: 'Milestones <span class="zh">印章</span>' }),
+        h('p.small.muted', {}, 'Master Kong stamps a seal the first time you do each of these.'),
+        h('div.ms-grid', {}, MILESTONES.map((m) => {
+          const at = p.milestones?.[m.id];
+          return h('div.ms-item', { class: at ? 'got' : '', title: at ? `Earned ${new Date(at).toLocaleDateString()}` : 'Not yet' },
+            h('span.ms-seal', { html: sealSVG(m.seal, 44) }), h('b', {}, m.title), h('span.small', {}, m.text));
+        }))),
       lessons.length ? h('section.card', {},
         h('h2.panel-title', { html: 'Lessons <span class="zh">課程</span>' }),
         h('div.progress', {}, h('i', { style: { width: `${(100 * done) / lessons.length}%` } })),
