@@ -32,7 +32,7 @@ export function render(main, _p, ctx) {
         h('h2.panel-title', { html: 'Comfort <span class="zh">舒適</span>' }),
         h('label.switch.set-row', {}, h('div.lbl', { html: '<b>Sound</b><span>Soft tile clicks and chimes.</span>' }), sw('sound', (on) => { if (on) setTimeout(() => sound.good(), 50); })),
         h('label.switch.set-row', {}, h('div.lbl', { html: '<b>Larger text</b><span>Makes all writing and buttons bigger.</span>' }), sw('largeText')),
-        row('Garden backdrop', 'Painted: the lake pavilion painted for the time of day. Living: the 3D garden with the sages at the table. Auto uses the living garden, and the painting when a device can't run it.', seg('garden', [['auto', 'Auto'], ['still', 'Painted'], ['on', 'Living'], ['off', 'Off']])),
+        row('Garden backdrop', 'Painted: the lake pavilion painted for the time of day. Living: the 3D garden with the sages at the table. Auto uses the living garden, and the painting when a device can’t run it.', seg('garden', [['auto', 'Auto'], ['still', 'Painted'], ['on', 'Living'], ['off', 'Off']])),
         row('Theme', 'Light silk, or dark lacquer for the evening.', seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match device']]))),
       h('section.card', {},
         h('h2.panel-title', { html: 'Progress <span class="zh">進度</span>' }),

@@ -25,7 +25,7 @@ main.home { max-width: 760px; padding-top: max(1rem, env(safe-area-inset-top)); 
 .hero-text { position: relative; z-index: 1; }
 .hero-title { color: #fbefd8; font-size: 2.6rem; letter-spacing: .03em; margin: 0; text-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .hero-sub { color: var(--gold-soft); margin: .2rem 0 0; font-size: 1.02rem; }
-.hero-sub .zh { color: #fbefd8; }
+.hero-sub .zh { color: #fbefd8; white-space: nowrap; }
 .hero-tiles { display: flex; gap: 4px; position: relative; z-index: 1; }
 .home-greet { margin: 1.3rem 0 1.1rem; }
 .home-menu { display: grid; gap: .8rem; grid-template-columns: 1fr 1fr; }
@@ -114,6 +114,7 @@ main.lesson { max-width: 900px; }
 .feedback { border-radius: 14px; padding: .8rem 1rem; font-size: 1.02rem; display: flex; gap: .7rem; align-items: flex-start; }
 .feedback.good { background: var(--jade-soft); border: 1.5px solid #9fd0b8; color: var(--jade-deep); }
 .feedback.bad { background: var(--cinnabar-soft); border: 1.5px solid #e7b5ab; color: var(--cinnabar-deep); }
+.feedback.nudge { background: var(--silk-glass, rgba(252,246,232,.92)); border: 1.5px dashed #c9a35a; }
 .feedback .fb-icon { font-size: 1.3rem; line-height: 1.2; }
 .pick-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .pick-hand button.tile { border-radius: 8px; padding: 0; }
