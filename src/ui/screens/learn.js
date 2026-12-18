@@ -175,7 +175,7 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
         h('div.card.lattice.lesson-intro', {},
           h('div.lesson-intro-ink', { html: lessonArtSVG(artNo, 110) }),
           h('h2', { html: `${esc(lesson.title)} ${lesson.zh ? `<span class="zh" style="color:var(--cinnabar)">${esc(lesson.zh)}</span>` : ''}` }),
-          lesson.minutes ? h('p.muted', {}, `About ${lesson.minutes} minutes${isQuick ? ', then a guided game' : ''} · ${lesson.steps.length} steps · ${lesson.practice?.length || 0} practice puzzles`) : null,
+          lesson.minutes ? h('p.muted', {}, `${isQuick ? `About ${lesson.minutes} minutes here, then the guided game (about 20 minutes in all)` : `About ${lesson.minutes} minutes`} · ${nSteps - 1} short steps, including ${lesson.practice?.length || 0} practice puzzles`) : null,
           lesson.objectives?.length ? h('div', {}, h('b', {}, 'In this lesson you will:'), h('ul', {}, lesson.objectives.map((o) => h('li', { html: richText(o) })))) : null),
         nav({ nextLabel: 'Start ›' }).row);
       return;
@@ -202,7 +202,7 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
           h('span.grow'),
           h('a.btn', { href: '#/learn' }, 'All lessons'),
           nextLesson ? h('a.btn.btn-primary.btn-big', { href: `#/learn/${encodeURIComponent(nextLesson.id)}` }, `Next: ${isQuick ? 'play a guided game' : nextLesson.title} ›`)
-            : h('a.btn.btn-primary.btn-big', { href: '#/play' }, 'Play a game ›')));
+            : h('a.btn.btn-primary.btn-big', { href: ctx.store.load().stats.games ? '#/play' : '#/play/first' }, ctx.store.load().stats.games ? 'Play a game ›' : 'Play your first real game ›')));
       return;
     }
     drawStep(item.step, item.practice);

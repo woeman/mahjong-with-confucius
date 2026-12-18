@@ -308,3 +308,10 @@ html.garden-still .me { background: rgba(14, 34, 26, .55); backdrop-filter: blur
   html.garden-live .home-hero { background: linear-gradient(160deg, rgba(142, 35, 24, .62), rgba(70, 16, 10, .66)); backdrop-filter: blur(1.5px); }
   html.garden-live .home-hero .hero-sub { display: none; }
 }
+/* phones: the home screen has no top bar, so the ♪ button sits in the empty sky at the top instead of over Master Kong's words */
+@media (max-width: 759px) {
+  body[data-screen=home] .music-fab { top: calc(max(12px, env(safe-area-inset-top))); bottom: auto; }
+  body[data-screen=home] .music-panel { top: 70px; bottom: auto; }
+}
+/* small phones: tighter letter spacing keeps short titles such as "Quick start" on one line */
+@media (max-width: 420px) { html.garden-on .topbar h1 { letter-spacing: .01em; } }

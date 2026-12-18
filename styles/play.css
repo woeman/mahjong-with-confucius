@@ -229,3 +229,8 @@ main.play { max-width: none; padding: 0; }
 /* coach mode */
 .actions .coach-line { background: none; border: 0; padding: 0; color: #f2c94c; font: 600 .9rem var(--font-body); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .claim-coach { margin: .35rem 0 .1rem; padding: .4rem .6rem; border-radius: 10px; background: #fff6d8; border: 1px dashed #c9a13a; font-size: .9rem; color: var(--ink); }
+
+/* end of hand: one plain sentence first, the scoring details underneath */
+.he-summary { font-size: 1.12rem; text-align: center; margin: 0 0 .6rem; padding: .55rem .8rem; border-radius: 12px; background: var(--gold-faint); border: 1px solid var(--gold-soft); }
+.he-more { margin: .5rem 0; }
+.he-more > summary { cursor: pointer; font-weight: 650; padding: .3rem 0; }
