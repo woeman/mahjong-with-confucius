@@ -13,6 +13,9 @@ import { showMeaning } from '../meaning.js';
 import { openRulesCard } from '../rules-card.js';
 import { earnMilestone } from '../../profile/milestones.js';
 import { sealSVG } from '../decor.js';
+import { speak } from '../voice.js';
+import { winWalkthrough } from '../walkthrough.js';
+import { levelUpSuggestion, answerLevelUp } from '../../profile/levelup.js';
 import * as garden from '../garden.js';
 import { saveGame, loadSavedGame, clearSavedGame, replaySavedGame } from '../saved-game.js';
 
@@ -296,7 +299,7 @@ function renderTable(main, ctx) {
 
   function say(m, { wait = false, pose } = {}) {
     G.current = m;
-    banner.replaceChildren(meiSays(m.say || m.wrong || '', { pose: pose || m.pose || 'explain', size: sz.phone ? 64 : 84, compact: true }),
+    banner.replaceChildren(meiSays(m.say || m.wrong || '', { pose: pose || m.pose || 'explain', size: sz.phone ? 64 : 84, compact: true, speak: true }),
       wait ? h('button.btn.btn-primary', { type: 'button', onclick: () => { banner.classList.add('hidden'); G.current = null; const r = G.waiting; G.waiting = null; r && r(); } }, 'Continue ›') : null);
     banner.classList.remove('hidden');
     draw();
@@ -460,6 +463,8 @@ function renderTable(main, ctx) {
         p.stats.bestFaan = Math.max(p.stats.bestFaan || 0, r.score?.faan || 0);
       }
       if (r.type === 'win' && r.from === HUMAN) p.stats.dealtIn = (p.stats.dealtIn || 0) + 1;
+      // a short per-hand log for the progress page (newest first)
+      p.handLog = [{ d: new Date().toISOString(), w: r.type === 'win' && r.winner === HUMAN ? 1 : 0, di: r.type === 'win' && r.from === HUMAN ? 1 : 0, f: r.type === 'win' && r.winner === HUMAN ? (r.score?.faan || 0) : 0 }, ...(p.handLog || [])].slice(0, 200);
       return p;
     });
   }
@@ -685,6 +690,7 @@ function renderTable(main, ctx) {
     else what = `I would **${a.type}**${a.kind ? ` the ${nameOf(a.kind)}` : ''}.`;
     const reasons = (res.reasons || []).map((r) => `• ${r}`).join('\n');
     const alts = (res.alternatives || []).slice(0, 3).map((x) => x.note || x.text || (x.action ? x.action.type : '')).filter(Boolean);
+    speak(`${what}${reasons ? `\n${reasons}` : ''}`);
     modal(h('div', {}, meiSays(`${what}${reasons ? `\n${reasons}` : ''}`, { pose: 'wink', note: alts.length ? `Other choices: ${alts.join(' · ')}` : null })),
       { title: `${ICONS.hint} Hint`, closeLabel: 'Thanks!' });
   }
@@ -732,13 +738,35 @@ function renderTable(main, ctx) {
     if (m.best.type === 'kong') return `You could have declared a **kong** of ${nm(m.best.kind)} [[${m.best.kind}]] here.${why}`;
     return `I would have chosen differently here.${why}`;
   }
-  function reviewEl(r) {
+  function reviewTexts(r) {
     const mine = (S.moments || []).filter((m) => m.hand === r.handNumber).sort((a, b) => b.gap - a.gap).slice(0, 2);
     const players = game.state.players;
-    const items = mine.length ? mine.map((m) => h('li', { html: richText(momentText(m, players), { tileSize: 20 }) }))
-      : (S.decisions || 0) >= 3 ? [h('li', { html: richText('I would have played this hand just as you did. **Well done!**') })] : [];
+    return mine.length ? mine.map((m) => momentText(m, players))
+      : (S.decisions || 0) >= 3 ? ['I would have played this hand just as you did. **Well done!**'] : [];
+  }
+  function reviewEl(r) {
+    const items = reviewTexts(r).map((t) => h('li', { html: richText(t, { tileSize: 20 }) }));
     if (!items.length) return null;
     return h('div.he-review', {}, h('h3', { html: 'Master Kong\'s review <span class="zh">師說</span>' }), h('ul', {}, items));
+  }
+  /** "How did they win?": a step-by-step walk through another player's winning hand. */
+  function walkEl(r, players) {
+    const steps = winWalkthrough(r, players.map((p) => p.name), HUMAN);
+    if (!steps.length) return null;
+    let i = 0;
+    const panel = h('div.walk-panel');
+    const show = () => {
+      const st = steps[i];
+      panel.replaceChildren(
+        h('div.walk-step', {}, h('div.walk-count', {}, `Step ${i + 1} of ${steps.length}`), h('h4', {}, st.title),
+          h('div.walk-text', { html: richText(st.text, { tileSize: 22 }) })),
+        h('div.walk-nav', {},
+          i > 0 ? h('button.btn.btn-small', { type: 'button', onclick: () => { i--; show(); } }, '‹ Back') : h('span'),
+          i < steps.length - 1 ? h('button.btn.btn-small.btn-primary', { type: 'button', 'data-ui': 'walkNext', onclick: () => { i++; show(); } }, 'Next step ›') : h('span.small.muted', {}, 'That\'s the whole hand.')));
+      speak(`${st.title}. ${st.text}`);
+    };
+    const open = h('button.btn.walk-open', { type: 'button', 'data-ui': 'walkOpen', onclick: () => { open.replaceWith(panel); show(); } }, `How did ${players[r.winner].name} win? Step by step ›`);
+    return h('div.he-walk', {}, open);
   }
   /** One plain sentence about what the hand meant for you. */
   function handSummary(r, players) {
@@ -779,10 +807,12 @@ function renderTable(main, ctx) {
           if (w === HUMAN) return h('div', {}, ...parts);
           return h('details.he-more', {}, h('summary', {}, 'How the score was worked out'), ...parts);
         })());
+      if (w !== HUMAN && !G) { const wk = walkEl(r, players); if (wk) body.append(wk); }
     } else {
       body.append(meiSays('The wall ran out and nobody won — a **draw** (流局). Nobody pays, and the dealer deals again.', { pose: 'tea', size: 84, compact: true }));
     }
     if (!G) { const rv = reviewEl(r); if (rv) body.append(rv); }
+    if (!G) speak([handSummary(r, players), ...reviewTexts(r)].join(' '));
     S.decisions = 0;
     body.append(h('table.history', {}, h('tbody', {}, players.map((pl, q) => h('tr', {},
       h('td', { html: `<span class="zh">${WIND_ZH[game.view(q).seatWind]}</span> ${esc(pl.name)}${q === HUMAN ? ' (you)' : ''}` }),
@@ -807,6 +837,23 @@ function renderTable(main, ctx) {
   }
 
   // ---- game end
+  /** Master Kong's gentle level-up suggestion after a game, when one is due. */
+  function levelUpEl() {
+    const sug = levelUpSuggestion(ctx.store.load());
+    if (!sug) return null;
+    const box = h('div.levelup', {},
+      meiSays(sug.text, { pose: 'smile', size: 72, compact: true }),
+      h('div.btn-row', {},
+        h('button.btn.btn-primary', { type: 'button', 'data-ui': 'levelUpYes', onclick: () => {
+          const { setting, value } = sug.apply;
+          ctx.store.update((p) => { p.settings[setting] = value; if (setting === 'difficulty') p.settings.difficulties = [value, value, value]; return p; });
+          S.cfg = setting === 'difficulty' ? { ...S.cfg, diffs: [value, value, value] } : { ...S.cfg, [setting]: value };
+          answerLevelUp(ctx.store, sug.id, true);
+          box.replaceChildren(h('p.feedback.good', {}, `Done! Your next game uses the new setting. You can change it any time in Settings.`));
+        } }, `${sug.label} ›`),
+        h('button.btn', { type: 'button', onclick: () => { answerLevelUp(ctx.store, sug.id, false); box.replaceChildren(h('p.small.muted', {}, 'Of course. I\'ll ask again in a few games.')); } }, 'Not yet')));
+    return box;
+  }
   function showGameEnd() {
     if (document.querySelector('.modal-back.in')) return;
     S.finished = true;
@@ -836,6 +883,7 @@ function renderTable(main, ctx) {
       h('table.history', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Place'), h('th', {}, 'Player'), h('th', {}, 'Score'))),
         h('tbody', {}, ranking.map((q, i) => h('tr', { style: q === HUMAN ? { fontWeight: 750 } : {} }, h('td', {}, ['1st', '2nd', '3rd', '4th'][i]), h('td', {}, `${st.players[q].name}${q === HUMAN ? ' (you)' : ''}`), h('td', {}, String(st.scores[q])))))),
       rankBox);
+    if (!S.trainingUsed) { const lu = levelUpEl(); if (lu) body.append(lu); }
     modal(body, { title: 'Game over', wide: true, closeLabel: null, persistent: true, actions: [
       { label: 'Play again', primary: true, onClick: () => { newGame(S.cfg, ctx).then(() => ctx.navigate('#/play')); } },
       { label: 'Profile & rank', onClick: () => ctx.navigate('#/profile') },

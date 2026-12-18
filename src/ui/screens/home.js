@@ -88,6 +88,7 @@ export async function render(main, _params, ctx) {
   const items = [
     { href: '#/learn', cls: 'primary', title: 'Learn', zh: '學', sub: total ? `${done} of ${total} lessons done` : 'Step-by-step lessons', icon: ICONS.learn, art: 'menu-learn' },
     { href: '#/play', cls: '', title: 'Play', zh: '玩', sub: 'A friendly game against 3 computer players', icon: fan(['m5', 'dR', 'p5']), art: 'menu-play' },
+    { href: '#/drills', cls: '', title: 'Quick Drills', zh: '習', sub: 'Two-minute rounds: which tile wins, which to throw', icon: fan(['p3', 'p4', 's5']), art: 'menu-drills' },
     { href: '#/scoring', cls: '', title: 'Scoring Helper', zh: '計', sub: 'Count the faan of any hand', icon: ICONS.scoring, art: 'menu-scoring' },
     { href: '#/profile', cls: '', title: 'Profile & Rank', zh: '段', sub: `${rankName(r.index)}`, icon: ICONS.profile, art: 'menu-profile' },
     { href: '#/garden', cls: 'slim', title: 'Sit in the Garden', zh: '靜', sub: 'Music, rain and lanterns, no game', icon: LOTUS, art: 'menu-garden' },
@@ -106,7 +107,7 @@ export async function render(main, _params, ctx) {
 
   const menu = h('nav.home-menu', { 'aria-label': 'Main menu' },
     items.map((it, i) => h('a.menu-card', { href: it.href, class: it.cls },
-      h('span.menu-ink', { html: lessonArtSVG([2, 12, 9, 6, 4, 7][i] || 1, 92) }),
+      h('span.menu-ink', { html: lessonArtSVG([2, 12, 3, 9, 6, 4, 7][i] || 1, 92) }),
       swapInArt(h('span.menu-icon', { html: it.icon }), it.art),
       h('span.menu-text', {},
         h('span.menu-title', { html: `${it.title} <span class="zh">${it.zh}</span>` }),
