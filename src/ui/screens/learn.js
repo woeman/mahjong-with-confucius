@@ -212,7 +212,7 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
     const interactive = !['say', 'show'].includes(step.type);
     const solved = right.has(step.id);
     const bubbleHost = h('div');
-    const setMei = (text, pose, note) => { bubbleHost.replaceChildren(meiSays(text, { pose, note })); garden.teacher(TEACHER.poses[pose]?.clip || 'Talk_with_Hands_Open'); };
+    const setMei = (text, pose, note) => { bubbleHost.replaceChildren(meiSays(text, { pose, note, speak: true })); garden.teacher(TEACHER.poses[pose]?.clip || 'Talk_with_Hands_Open'); };
     setMei(step.text, step.pose || 'explain', step.note);
     const visual = h('div.lp-visual');
     enableMeaningTaps(visual);

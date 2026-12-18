@@ -3,6 +3,7 @@
 // The older 3D-render stills (assets/portraits/) are kept for the 3D garden's dev pages.
 import { h, richText } from './dom.js';
 import { TEACHER } from '../learn/teacher.js';
+import { speak, voiceSupported } from './voice.js';
 
 export const POSE_IDS = Object.keys(TEACHER.poses);
 
@@ -19,11 +20,14 @@ export function playerPortrait(model, { size = 56, alt = '' } = {}) {
 }
 
 /** Master Kong with a speech bubble. text uses lesson markup (**bold**, [[m5]]). */
-export function meiSays(text, { pose = 'smile', size = 110, note, compact = false } = {}) {
+export function meiSays(text, { pose = 'smile', size = 110, note, compact = false, speak: say = false } = {}) {
+  const words = note ? `${text}\n${note}` : text;
+  if (say) setTimeout(() => speak(words), 60);
   return h('div.mei-says', { class: compact ? 'compact' : '' },
     teacherPortrait(pose, { size }),
     h('div.bubble', {},
-      h('div.bubble-name', { html: `${TEACHER.name} <span class="zh">${TEACHER.zh}</span> <span class="bubble-alt">${TEACHER.fullName}</span>` }),
+      h('div.bubble-name', { html: `${TEACHER.name} <span class="zh">${TEACHER.zh}</span> <span class="bubble-alt">${TEACHER.fullName}</span>` },
+        voiceSupported() ? h('button.bubble-say', { type: 'button', 'aria-label': 'Read aloud', title: 'Read aloud', onclick: (e) => { e.stopPropagation(); speak(words, { force: true }); } }, '🔊') : null),
       h('div.bubble-text', { html: richText(text) }),
       note ? h('div.bubble-note', { html: richText(note) }) : null));
 }

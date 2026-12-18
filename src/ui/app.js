@@ -9,6 +9,7 @@ import { applyArt } from './art.js';
 import * as garden from './garden.js';
 import { inkMountainsSVG, cranesSVG } from './decor.js';
 import * as musicPanel from './music-panel.js';
+import { setVoiceEnabled, stopSpeaking } from './voice.js';
 
 export const store = createStore();
 
@@ -22,12 +23,15 @@ const ROUTES = {
   settings: () => import('./screens/settings.js'),
   tiles: () => import('./screens/gallery.js'),
   garden: () => import('./screens/relax.js'),
+  drills: () => import('./screens/drills.js'),
+  progress: () => import('./screens/progress.js'),
 };
 
 export function applySettings(s = store.load().settings) {
   setTileDefaults({ labels: !!s.tileLabels, back: s.tileBack || 'jade' });
   setBigTiles(s.bigTiles);
   setSound(s.sound);
+  setVoiceEnabled(s.voice !== false);
   const root = document.documentElement;
   const dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   root.classList.toggle('dark', dark);
@@ -56,6 +60,7 @@ async function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const name = ROUTES[parts[0]] ? parts[0] : '';
   const app = $('#app');
+  stopSpeaking();
   if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
   let mod;
   try { mod = await ROUTES[name](); } catch (e) {
@@ -77,7 +82,7 @@ async function route() {
     console.error(e); main.append(h('div.card', {}, h('h2', 'Sorry — this screen hit an error.'), h('pre.small', String(e.stack || e))));
   }
   // a painted ink landscape closes the quieter screens
-  if (['scoring', 'profile', 'settings', 'tiles', 'learn'].includes(name) && token === renderToken && !main.classList.contains('lesson')) {
+  if (['scoring', 'profile', 'settings', 'tiles', 'learn', 'progress'].includes(name) && token === renderToken && !main.classList.contains('lesson')) {
     main.append(h('div.page-ink', { 'aria-hidden': 'true', html: inkMountainsSVG({ height: 110 }) + `<div class="page-ink-cranes">${cranesSVG({ width: 150 })}</div>` }));
   }
 }

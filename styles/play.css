@@ -259,3 +259,15 @@ main.play { max-width: none; padding: 0; }
 .ms-stamp .ms-text b { font-size: 1.02rem; color: var(--cinnabar-deep, #7c2219); }
 @keyframes ms-in { from { transform: translate(-50%, -30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ms-stamp, .ms-stamp .ms-seal { animation: none; } }
+
+/* "How did they win?" walkthrough and level-up suggestion */
+.he-walk { margin: .6rem 0; }
+.walk-open { width: 100%; }
+.walk-panel { padding: .7rem .9rem; border-radius: 12px; background: var(--paper); border: 1.5px solid var(--gold-soft); }
+.walk-count { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); }
+.walk-step h4 { margin: .15rem 0 .35rem; font: 700 1.05rem var(--font-display); color: var(--cinnabar-deep); }
+.walk-text { line-height: 1.55; }
+.walk-text .tile-inline { vertical-align: middle; }
+.walk-nav { display: flex; justify-content: space-between; align-items: center; margin-top: .6rem; gap: .5rem; }
+.levelup { margin-top: .8rem; padding: .7rem; border-radius: 14px; background: var(--gold-faint); border: 1px solid var(--gold-soft); }
+.levelup .btn-row { margin-top: .6rem; flex-wrap: wrap; }

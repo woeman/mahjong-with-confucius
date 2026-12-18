@@ -3,6 +3,7 @@
 import { h, toast } from '../dom.js';
 import { tileSVG } from '../tiles-svg.js';
 import { sound } from '../sound.js';
+import { speak, setVoiceEnabled } from '../voice.js';
 
 export function render(main, _p, ctx) {
   ctx.setBar({ title: 'Settings', zh: '設定', back: '#/' });
@@ -33,6 +34,7 @@ export function render(main, _p, ctx) {
         h('label.switch.set-row', {}, h('div.lbl', { html: '<b>Sound</b><span>Soft tile clicks and chimes.</span>' }), sw('sound', (on) => { if (on) setTimeout(() => sound.good(), 50); })),
         h('label.switch.set-row', {}, h('div.lbl', { html: '<b>Larger text</b><span>Makes all writing and buttons bigger.</span>' }), sw('largeText')),
         h('label.switch.set-row', {}, h('div.lbl', { html: '<b>Bigger tiles</b><span>Larger tiles at the table, easier to read and tap. On phones your hand shows in three rows.</span>' }), sw('bigTiles')),
+        h('label.switch.set-row', {}, h('div.lbl', { html: '<b>Master Kong reads aloud</b><span>He speaks his lessons, tips and reviews in your phone\'s own voice. Tap 🔊 on any of his speech bubbles to hear it again.</span>' }), sw('voice', (on) => { setVoiceEnabled(on); if (on) speak('Very well. I will read my words aloud.'); })),
         h('label.switch.set-row', {}, h('div.lbl', { html: '<b>Buzz on my turn</b><span>A short vibration when it\'s your move or you can claim a tile. Works on most Android phones; iPhones don\'t allow it.</span>' }), sw('buzz', (on) => { if (on) try { navigator.vibrate?.(40); } catch { /* not supported */ } })),
         row('Garden backdrop', 'Painted: the lake pavilion painted for the time of day. Living: the 3D garden with the sages at the table. Auto uses the living garden, and the painting when a device can’t run it.', seg('garden', [['auto', 'Auto'], ['still', 'Painted'], ['on', 'Living'], ['off', 'Off']])),
         row('Theme', 'Light silk, or dark lacquer for the evening.', seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match device']]))),
