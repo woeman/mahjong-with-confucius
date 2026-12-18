@@ -2,7 +2,7 @@
 //   winDrill: a ready hand of 13 tiles and four choices; exactly one choice completes it.
 //   throwDrill: a hand of 14 tiles; tap the tile to throw. Any throw that keeps you as close to
 //   winning as possible, with nearly as many useful tiles as the best throw, counts as right.
-import { rng, shuffle, sortKinds, nameOf, PLAY_KINDS } from '../engine/tiles.js';
+import { rng, shuffle, sortKinds, nameOf, describe, PLAY_KINDS } from '../engine/tiles.js';
 import { waits, ukeire, toCounts, KIND_INDEX } from '../engine/hand.js';
 import { HK_RULES } from '../engine/rules/hk.js';
 
@@ -106,4 +106,32 @@ export function throwFeedback(d, kind) {
   const away = (s) => (s === 0 ? 'ready (one tile from winning)' : `${s} tile swap${s === 1 ? '' : 's'} from ready`);
   if (d.good.includes(kind)) return `Throwing the ${nameOf(kind)} leaves you ${away(r.shanten)}, with ${r.useful} useful tiles still out there.`;
   return `The ${nameOf(kind)} leaves you ${away(r.shanten)} with ${r.useful} useful tiles. Throwing the **${nameOf(best.kind)}** [[${best.kind}]] is better: ${away(best.shanten)}, with ${best.useful} useful tiles.`;
+}
+
+/** "Name that tile": one tile, four names. Distractors are look-alikes (same number, same suit, other winds). */
+export function nameDrill(seed = Date.now()) {
+  const rand = rng(seed);
+  const kind = pick(PLAY_KINDS, rand);
+  const pool = new Set();
+  if (SUITS.includes(kind[0])) {
+    const n = Number(kind[1]);
+    for (const s of SUITS) if (s !== kind[0]) pool.add(`${s}${n}`);
+    for (const d of [-1, 1, 2, -2]) if (n + d >= 1 && n + d <= 9) pool.add(`${kind[0]}${n + d}`);
+  } else {
+    PLAY_KINDS.filter((k) => k[0] === kind[0] && k !== kind).forEach((k) => pool.add(k));
+    pool.add(kind[0] === 'w' ? pick(['dR', 'dG', 'dW'], rand) : pick(['wE', 'wS', 'wW', 'wN'], rand));
+  }
+  const wrong = shuffle([...pool], rand).slice(0, 3);
+  return { type: 'name', kind, options: shuffle([kind, ...wrong], rand), answer: kind };
+}
+
+/** How to read a tile, for the name drill's feedback. */
+export function readingTip(kind) {
+  const d = describe(kind);
+  if (d.category === 'suited') {
+    if (d.suit === 'm') return `The top character ${d.numeral.zh} is "${d.numeral.en}", and 萬 underneath means Characters.`;
+    if (d.suit === 'p') return `Count the circles: ${d.rank}. Circles are always Dots.`;
+    return d.rank === 1 ? 'The 1 Bamboo is drawn as a bird, not a stick!' : `Count the sticks: ${d.rank}. Sticks are always Bamboo.`;
+  }
+  return `${d.zh} means "${d.info.meaning}".`;
 }

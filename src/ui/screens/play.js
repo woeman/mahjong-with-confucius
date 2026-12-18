@@ -16,6 +16,8 @@ import { sealSVG } from '../decor.js';
 import { speak } from '../voice.js';
 import { winWalkthrough } from '../walkthrough.js';
 import { levelUpSuggestion, answerLevelUp } from '../../profile/levelup.js';
+import { markPracticeDay } from '../../profile/streak.js';
+import { gameTips } from '../game-tips.js';
 import * as garden from '../garden.js';
 import { saveGame, loadSavedGame, clearSavedGame, replaySavedGame } from '../saved-game.js';
 
@@ -455,6 +457,9 @@ function renderTable(main, ctx) {
     const r = game.state.result;
     if (!r || S.statsDoneFor === r.handNumber) return;
     S.statsDoneFor = r.handNumber;
+    markPracticeDay(ctx.store);
+    S.game = S.game || { hands: 0, won: 0, dealtIn: 0 };
+    S.game.hands++; if (r.type === 'win' && r.winner === HUMAN) S.game.won++; if (r.type === 'win' && r.from === HUMAN) S.game.dealtIn++;
     ctx.store.update((p) => {
       p.stats.handsPlayed = (p.stats.handsPlayed || 0) + 1;
       if (r.type === 'win' && r.winner === HUMAN) {
@@ -607,7 +612,7 @@ function renderTable(main, ctx) {
         if (st.phase === 'turn') {
           if (G) await narrate();
           if (!alive) break;
-          if (st.turn === HUMAN) { draw(); guideHuman(); revealActions(); break; }
+          if (st.turn === HUMAN) { draw(); guideHuman(); revealActions(); if (!G && game.legalActions(HUMAN).some((x) => x.type === 'win')) speak('Your hand is complete. Tap Win!'); break; }
           draw();
           await sleep(delay());
           if (!alive) break;
@@ -652,6 +657,11 @@ function renderTable(main, ctx) {
       return h('button.btn.btn-big', { type: 'button', class: cls, 'data-ui': ui, onclick: () => doAct(a) },
         h('span', {}, label), tiles ? h('span.mini', { html: tiles.map((x) => tileSVG(x, { size: 24, depth: 'flat', labels: false })).join('') }) : null);
     });
+    if (!G) {
+      const can = legal.filter((a) => a.type !== 'pass').map((a) => a.type);
+      speak(can.includes('win') ? `${from.name} threw the ${nameOf(k)}. You can win with it!`
+        : `${from.name} threw the ${nameOf(k)}. You can ${[...new Set(can)].join(' or ')} it, or pass.`);
+    }
     claimPanel.replaceChildren(
       h('div.claim-head', {},
         h('div.claim-tile', { html: tileSVG(k, { size: 56, highlighted: true }) }),
@@ -884,6 +894,12 @@ function renderTable(main, ctx) {
         h('tbody', {}, ranking.map((q, i) => h('tr', { style: q === HUMAN ? { fontWeight: 750 } : {} }, h('td', {}, ['1st', '2nd', '3rd', '4th'][i]), h('td', {}, `${st.players[q].name}${q === HUMAN ? ' (you)' : ''}`), h('td', {}, String(st.scores[q])))))),
       rankBox);
     if (!S.trainingUsed) { const lu = levelUpEl(); if (lu) body.append(lu); }
+    if (!G) {
+      const tips = gameTips(S.moments || [], S.game || { hands: 0, won: 0, dealtIn: 0 });
+      body.append(h('div.he-review.game-tips', {}, h('h3', { html: 'What to work on <span class="zh">學</span>' }),
+        h('ul', {}, tips.map((t) => h('li', {}, h('span', { html: richText(t.text, { tileSize: 20 }) }), ' ', h('a', { href: t.href }, `${t.label} ›`))))));
+      speak(`What to work on. ${tips.map((t) => t.text).join(' ')}`);
+    }
     modal(body, { title: 'Game over', wide: true, closeLabel: null, persistent: true, actions: [
       { label: 'Play again', primary: true, onClick: () => { newGame(S.cfg, ctx).then(() => ctx.navigate('#/play')); } },
       { label: 'Profile & rank', onClick: () => ctx.navigate('#/profile') },

@@ -11,6 +11,7 @@ import { loadLearn } from '../engine.js';
 import { SAYINGS } from '../../learn/sayings.js';
 import { ICONS, sealDividerSVG, lessonArtSVG, sealSVG, plumBranchSVG } from '../decor.js';
 import { describe } from '../../engine/tiles.js';
+import { markPracticeDay } from '../../profile/streak.js';
 
 // ------------------------------------------------------------ helpers
 const contentWidth = () => Math.min(900, window.innerWidth) - (window.innerWidth < 520 ? 68 : 80);
@@ -187,6 +188,7 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
     }
     if (item.kind === 'end') {
       const wasDone = ctx.store.load().lessons[lesson.id]?.done;
+      markPracticeDay(ctx.store);
       ctx.store.markLesson(lesson.id, { done: true, at: 0, completedAt: new Date().toISOString(), score: puzzles ? `${firstTry}/${puzzles}` : undefined });
       if (puzzles) ctx.store.update((p) => { p.stats.puzzlesRight = (p.stats.puzzlesRight || 0) + firstTry; return p; });
       if (!wasDone) ctx.sound.win();

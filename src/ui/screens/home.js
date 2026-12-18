@@ -7,6 +7,7 @@ import { rankName, rankInfo } from '../../profile/rank.js';
 import { loadLearn } from '../engine.js';
 import { SAYINGS } from '../../learn/sayings.js';
 import { loadSavedGame } from '../saved-game.js';
+import { currentStreak, markPracticeDay } from '../../profile/streak.js';
 const LOTUS = '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><g fill="none" stroke="#8e2318" stroke-width="2" stroke-linejoin="round"><path d="M24 10c-5 6-6 13 0 22 6-9 5-16 0-22z" fill="#f3b6c3"/><path d="M24 32c-9-2-15-8-16-16 7 1 12 6 16 16z" fill="#f6c9d2"/><path d="M24 32c9-2 15-8 16-16-7 1-12 6-16 16z" fill="#f6c9d2"/><path d="M6 36c8 4 28 4 36 0" stroke="#3f6f5a"/><path d="M10 40c6 2 22 2 28 0" stroke="#3f6f5a" opacity=".6"/></g></svg>';
 
 /** A family table this phone was at in the last few hours (see screens/family.js). */
@@ -62,6 +63,7 @@ function dailyPuzzle(p, learn, ctx) {
     if (!res.correct) btns[i].classList.add('wrong');
     fb.replaceChildren(h('div.feedback', { class: res.correct ? 'good' : 'bad', html: `<span class="fb-icon" aria-hidden="true">${res.correct ? '✓' : '✗'}</span><div>${richText(`**${res.correct ? 'Correct!' : 'Not quite.'}** ${res.feedback || ''}`)}<div class="small">Come back tomorrow for another puzzle.</div></div>` }));
     ctx.sound?.[res.correct ? 'good' : 'bad']?.();
+    markPracticeDay(ctx.store);
     ctx.store.update((q) => { q.daily = { day, right: res.correct }; if (res.correct) q.stats.puzzlesRight = (q.stats.puzzlesRight || 0) + 1; return q; });
   } }, h('span', { html: richText(c.text) }), c.tiles?.length ? h('span', { html: tilesRowHTML(c.tiles, { size: 26 }) }) : null));
   if (done) {
@@ -135,6 +137,13 @@ export async function render(main, _params, ctx) {
         h('span.start-sub', {}, ns.sub)),
       h('span.start-arrow', { 'aria-hidden': 'true' }, '›')),
     ns.alt ? h('a.start-alt', { href: ns.alt.href }, `${ns.alt.text} ›`) : null);
+  const streak = currentStreak(p.streak);
+  if (streak || p.streak?.best) {
+    start.append(h('div.home-streak', { 'data-ui': 'streak', title: `Best: ${p.streak.best} days` },
+      h('span.streak-num', {}, String(streak)),
+      h('span', {}, streak >= 2 ? `days in a row! ${p.streak.day === Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000) ? 'See you tomorrow.' : 'Play a hand, a drill or the puzzle today to keep it going.'}`
+        : streak === 1 ? 'day of practice. Come back tomorrow to start a streak!' : `Your best streak was ${p.streak.best} days. Practise today to start a new one.`)));
+  }
 
   const day = Math.floor(Date.now() / 86400000), say = SAYINGS[day % SAYINGS.length];
   main.append(hero,
