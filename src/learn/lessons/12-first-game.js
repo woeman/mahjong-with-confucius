@@ -25,7 +25,7 @@ export default lesson({
   { type: 'say', pose: 'point', ui: { point: 'hand' },
     text: 'Your tiles are at the bottom. When it\'s your move, I\'ll tell you what to tap. If you tap something else, I\'ll gently steer you back.' },
   { type: 'say', pose: 'wink',
-    text: 'Remember, we need 3 faan to win. Let\'s see where ours might come from as we play!' },
+    text: 'Today we play by the full Hong Kong rule: **3 faan** to win. (Your own games start at 1 faan while you learn.) Let\'s see where our 3 might come from as we play!' },
   { type: 'game', pose: 'smile', script: 'first-game',
     text: 'Here we go — the tiles are washed and dealt. Good luck, my friend!' },
   { type: 'show', pose: 'proud',

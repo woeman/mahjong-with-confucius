@@ -136,7 +136,10 @@ main.lesson { max-width: 900px; }
 .score-tags { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; }
 .lesson-intro ul, .lesson-end ul { margin: .4rem 0 0; padding-left: 1.2rem; }
 .lesson-intro li, .lesson-end li { margin: .25rem 0; }
-.ui-point { border: 2px dashed var(--gold); border-radius: 12px; padding: .5rem .8rem; color: var(--ink-soft); background: var(--gold-faint); font-size: .92rem; display: flex; align-items: center; gap: .6rem; }
+.ui-point { border: 2px dashed var(--gold); border-radius: 12px; padding: .5rem .8rem; color: var(--ink-soft); background: var(--gold-faint); font-size: .92rem; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.ui-point .ui-say { flex: 1 1 12rem; }
+.ui-point .ui-mock { display: inline-flex; flex-wrap: wrap; gap: .4rem; }
+.ui-point .ui-mock .btn { white-space: nowrap; }
 .diagram svg { width: min(100%, 420px); height: auto; display: block; margin: 0 auto; }
 
 /* ------------------------------------------------------------- scoring */

@@ -230,7 +230,7 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
     if (step.tiles?.length && !['pick', 'discard', 'claim'].includes(step.type)) visual.append(tilesRow(step.tiles, { highlight: step.highlight || [] }));
     if (step.groups?.length) visual.append(groupsEl(step.groups));
     if (step.ui?.point) {
-      stage.append(h('div.ui-point', { html: `<span style="font-size:1.4rem">☞</span> <span>In a real game, look for ${esc(step.ui.label || UI_LABEL[step.ui.point] || step.ui.point)}.</span> ${UI_MOCK[step.ui.point] || ''}` }));
+      stage.append(h('div.ui-point', { html: `<span style="font-size:1.4rem">☞</span> <span class="ui-say">In a real game, look for ${esc(step.ui.label || UI_LABEL[step.ui.point] || step.ui.point)}.</span>${UI_MOCK[step.ui.point] ? `<span class="ui-mock">${UI_MOCK[step.ui.point]}</span>` : ''}` }));
     }
 
     const showFeedback = (res) => {
