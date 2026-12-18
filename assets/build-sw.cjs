@@ -9,7 +9,7 @@ const crypto = require('crypto');
 const root = path.resolve(__dirname, '..');
 // assets/models/*.glb (about 5.6 MB) are left out on purpose: they are cached the first time the living garden
 // loads them, so phones that only ever show the still picture never download them.
-const include = ['index.html', 'manifest.webmanifest', 'styles', 'src', 'assets/fonts', 'assets/icons', 'assets/art', 'assets/portraits', 'assets/garden', 'assets/music/tracks.json', 'docs/RANKING.md'];
+const include = ['index.html', 'manifest.webmanifest', 'styles', 'src', 'assets/fonts', 'assets/icons', 'assets/art', 'assets/painted', 'assets/garden', 'assets/music/tracks.json', 'docs/RANKING.md'];
 const skip = /(\.cjs|\.py|\.md|OFL\.txt|\.DS_Store)$/;
 const files = [];
 function walk(rel) {

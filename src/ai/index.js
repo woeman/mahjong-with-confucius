@@ -40,15 +40,19 @@ export function createAI(level = 'normal', { seed } = {}) {
       if (legal.length === 1) { memo = { view, top: { action: legal[0], info: { kind: legal[0].type === 'next' ? 'next' : 'single' } }, ctx: null, ranked: null, rules }; return legal[0]; }
       let action = null, ctx = null, top = null, ranked = null;
       try {
-        if (level === 'easy') {
+        if (LEVELS[level].habits) {
           top = easyChoice(view, legal, rules, rand);
           action = top.action;
         } else {
           ({ ctx, ranked } = analyse(view, legal, rules, level));
           top = ranked[0];
           // Normal makes the odd "human" slip when two discards are nearly equal.
-          if (level === 'normal' && top.info.kind === 'discard' && ranked[1]?.info.kind === 'discard'
-            && ranked[1].score > top.score - Math.abs(top.score) * 0.04 && rand() < 0.3) top = ranked[1];
+          const cfg = LEVELS[level];
+          // Easy and Normal make "human" slips: now and then they pick a nearly-as-good discard.
+          if (cfg.slip && top.info.kind === 'discard' && rand() < cfg.slip) {
+            const near = ranked.filter((r) => r.info.kind === 'discard' && r.score > top.score - Math.max(0.05, Math.abs(top.score) * cfg.slipBand)).slice(0, 3);
+            if (near.length > 1) top = near[1 + Math.floor(rand() * (near.length - 1))];
+          }
           action = top.action;
         }
       } catch (e) {

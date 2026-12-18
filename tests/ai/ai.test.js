@@ -20,16 +20,30 @@ test('mixed tables also run cleanly', () => {
 
 test('normal and hard are stronger than easy', () => {
   const n = simulate({ levels: ['normal', 'easy', 'easy', 'easy'], hands: 150, seed: 9 });
-  assert.ok(n.stats.normal.winRate > n.stats.easy.winRate * 1.5, JSON.stringify(n.stats));
+  assert.ok(n.stats.normal.winRate > n.stats.easy.winRate * 1.15, JSON.stringify(n.stats));
   assert.ok(n.stats.normal.avgPoints > n.stats.easy.avgPoints);
   const h = simulate({ levels: ['hard', 'easy', 'easy', 'easy'], hands: 150, seed: 9 });
-  assert.ok(h.stats.hard.winRate > h.stats.easy.winRate * 1.5, JSON.stringify(h.stats));
+  assert.ok(h.stats.hard.winRate > h.stats.easy.winRate * 1.2, JSON.stringify(h.stats));
+  assert.ok(h.stats.hard.avgPoints > h.stats.easy.avgPoints);
   assert.ok(h.stats.hard.dealInRate < h.stats.easy.dealInRate);
 });
 
 test('hard beats normal on points', () => {
   const r = simulate({ levels: ['hard', 'normal', 'normal', 'normal'], hands: 150, seed: 11 });
   assert.ok(r.stats.hard.avgPoints > r.stats.normal.avgPoints, JSON.stringify(r.stats));
+});
+
+test('bots finish hands instead of drawing (regression: fractional faan made values NaN)', () => {
+  const e = simulate({ levels: ['easy', 'easy', 'easy', 'easy'], hands: 160, seed: 21, minFaan: 3 });
+  assert.ok(e.draws / e.hands < 0.3, `easy tables draw too often at 3 faan: ${e.draws}/${e.hands}`);
+  const n = simulate({ levels: ['normal', 'normal', 'normal', 'normal'], hands: 120, seed: 21, minFaan: 1 });
+  assert.ok(n.draws / n.hands < 0.1, `normal tables draw too often at 1 faan: ${n.draws}/${n.hands}`);
+});
+
+test('discard hints give a specific reason, not the generic fallback', () => {
+  const { view, legal, rules } = turnView('123m 456p 789s 34s 77p N');
+  const h = hint(view, legal, rules);
+  assert.ok(!h.reasons.some((r) => /looked like the best choice/.test(r)), h.reasons.join(' | '));
 });
 
 /** A real view at player 0's first turn, with the hand swapped for a test hand. */

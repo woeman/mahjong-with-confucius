@@ -16,7 +16,7 @@ import { shantenCounts, shantenStandard, toCounts, fromCounts, KIND_INDEX, INDEX
 import { BONUS_INFO, WINDS } from '../engine/tiles.js';
 
 /** Tunable weights (measured with tests/ai/sim.js; see NOTES-B.md). */
-export const TUNE = { flushOff: 4, pureOff: 3, feasBase: 0.5, ukW: 0.9, shortCost: 0.9, faanW: 0.06, lateCost: 1, dangerW: 8, foldBoost: 2 };
+export const TUNE = { flushOff: 4, pureOff: 3, feasBase: 0.5, ukW: 0.9, shortCost: 0.9, faanW: 0.06, lateCost: 1, dangerW: 8, foldBoost: 2, lightDefence: 0.6, fullDefence: 1 };
 
 export const SUIT_LETTERS = ['m', 'p', 's'];
 export const isHonourIdx = (i) => i >= 27;
@@ -248,7 +248,7 @@ export function points(ctx, f) {
  */
 export function evalValue(ctx, s, uk, short, faan) {
   const late = 1 + TUNE.lateCost * Math.max(0, 6 - ctx.turnsLeft) / 6;
-  const pts = ctx.rules?.basePoints ? ctx.rules.basePoints(Math.min(faan, ctx.maxFaan)) : 2 ** Math.min(faan, 10);
+  const pts = ctx.rules?.basePoints ? ctx.rules.basePoints(Math.floor(Math.min(faan, ctx.maxFaan))) : 2 ** Math.min(faan, 10);
   return -s * late + TUNE.ukW * uk / (uk + 20) - short * TUNE.shortCost + TUNE.faanW * Math.log2(Math.max(1, pts));
 }
 
@@ -426,7 +426,7 @@ export function rankDiscards(ctx, { defence = 'none', level = 'hard', melds = ct
     const c = minus(counts, i);
     const hv = handValue(ctx, c, melds);
     const dg = active.length ? dangerOf(ctx, i, active) : { loss: 0, top: null };
-    const lambda = (defence === 'light' ? 0.6 : 1) * TUNE.dangerW * (hv.general >= 2 ? TUNE.foldBoost : hv.general === 1 ? 1 : 0.5);
+    const lambda = (defence === 'light' ? TUNE.lightDefence : TUNE.fullDefence) * TUNE.dangerW * (hv.general >= 2 ? TUNE.foldBoost : hv.general === 1 ? 1 : 0.5);
     out.push({ i, kind: INDEX_KIND[i], hv, danger: dg, score: hv.value - lambda * dg.loss });
   }
   // Ties: prefer throwing tiles that are less useful in general (isolated honours, then terminals)

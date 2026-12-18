@@ -164,7 +164,7 @@ function discardReasons(view, top, ctx, who, ranked) {
     const shown = opp.melds ? ` (${plural(opp.melds, 'set')} on show)` : '';
     out.push(fmt(`Play safe: ${n} looks close to winning${shown}, and the ${nm(k)} is a safe tile because ${why}.`, who));
     if (hv.general >= 2) out.push(fmt(`{Your} own hand is still ${awayWords(hv.general)}, so stopping someone else winning matters more than chasing {your} win.`, who));
-    else out.push(fmt(`Throwing the ${nm(offenceBest.info.kind)} would help {your} hand a little more, but it is risky.`, who));
+    else out.push(fmt(`Throwing the ${nm(INDEX_KIND[offenceBest.info.i])} would help {your} hand a little more, but it is risky.`, who));
     return out;
   }
   out.push(tileWhy(ctx, c, i, hv, who));
@@ -356,7 +356,7 @@ function compareReasons(view, top, alt, ctx) {
   const out = [];
   if (A.kind === 'discard' && T.kind === 'discard') {
     const ta = T.hv, aa = A.hv;
-    const name = nm(A.kind);
+    const name = nm(A.tile);
     if (aa.general > ta.general) out.push(`Throwing the ${name} would leave you further from ready (${awayWords(aa.general)}).`);
     else if (A.danger?.loss > T.danger?.loss + 0.004 && aa.value >= ta.value) {
       const opp = A.danger.top;
@@ -383,7 +383,7 @@ function compareReasons(view, top, alt, ctx) {
   } else if (A.kind === 'turnKong') {
     out.push(`Declaring the kong of ${nm(alt.action.kind)} is possible, but would break up a better shape.`);
   } else if (A.kind === 'discard' && T.kind === 'turnKong') {
-    out.push(`Discarding the ${nm(A.kind)} is fine too, but the kong gives you a free extra tile.`);
+    out.push(`Discarding the ${nm(A.tile)} is fine too, but the kong gives you a free extra tile.`);
   }
   return out.length ? out : ['It is a reasonable choice, just slightly less useful.'];
 }

@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LESSONS, GLOSSARY, TEACHER, POSES, SCRIPTS, SCORING_REFERENCE, checkAnswer, diagnoseSet, getLesson, getStep } from '../../src/learn/index.js';
+import { LESSONS, QUICK_START, GLOSSARY, TEACHER, POSES, SCRIPTS, SCORING_REFERENCE, checkAnswer, diagnoseSet, getLesson, getStep } from '../../src/learn/index.js';
 import { STEP_TYPES, INTERACTIVE_TYPES, DIAGRAMS, UI_TARGETS, CLAIM_ACTIONS, BUILD_GOALS, FROM } from '../../src/learn/schema.js';
 import { ALL_KINDS, isBonus, sortKinds, countKinds, isSuited, suitOf, rankOf, offset } from '../../src/engine/tiles.js';
 
-const allSteps = () => LESSONS.flatMap((l) => [...l.steps, ...l.practice].map((s) => ({ lesson: l, s })));
+const allSteps = () => [QUICK_START, ...LESSONS].flatMap((l) => [...l.steps, ...l.practice].map((s) => ({ lesson: l, s })));
 const isKindArr = (a) => Array.isArray(a) && a.every((k) => ALL_KINDS.includes(k));
 const meldTiles = (ms = []) => ms.flatMap((m) => m.kinds);
 const nonEmpty = (x) => typeof x === 'string' && x.trim().length > 0;
@@ -33,6 +33,9 @@ test('12 lessons in order, with the required metadata', () => {
     assert.ok(l.practice.every((s) => INTERACTIVE_TYPES.includes(s.type)), `${l.id} practice must be interactive`);
   });
   assert.equal(getLesson(3).id, 'l03-honours');
+  // the quick start is a short lesson of its own, outside the numbered course
+  assert.ok(QUICK_START.steps.length >= 8 && QUICK_START.practice.length >= 4 && QUICK_START.practice.every((s) => INTERACTIVE_TYPES.includes(s.type)));
+  assert.equal(getLesson('l00-quick'), QUICK_START);
   assert.equal(getLesson('l05-sets').number, 5);
 });
 

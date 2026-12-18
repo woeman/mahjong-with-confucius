@@ -1,14 +1,14 @@
 // Cross-checks lesson answers against the engine (agent A). Skips if the engine isn't there yet.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LESSONS, SCRIPTS } from '../../src/learn/index.js';
+import { LESSONS, QUICK_START, SCRIPTS } from '../../src/learn/index.js';
 import { sortKinds, countKinds, isSuited, offset } from '../../src/engine/tiles.js';
 
 let E = null;
 try { E = await import('../../src/engine/index.js'); } catch (e) { E = null; }
 const skip = E ? false : 'engine (src/engine/index.js) not available yet';
 const R = () => E.HK_RULES;
-const allSteps = () => LESSONS.flatMap((l) => [...l.steps, ...l.practice].map((s) => ({ lesson: l, s })));
+const allSteps = () => [QUICK_START, ...LESSONS].flatMap((l) => [...l.steps, ...l.practice].map((s) => ({ lesson: l, s })));
 const where = (l, s) => `${l.id} ${s.id} (${s.type})`;
 const sameSet = (a, b) => assert.deepEqual(sortKinds(a), sortKinds(b));
 
