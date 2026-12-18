@@ -24,6 +24,10 @@ function nextStep(p, learn) {
   if (!guidedDone && learn?.LESSONS?.some((l) => l.id === 'l12-first-game')) {
     return { href: '#/learn/l12-first-game', title: 'Next: your guided game', zh: '開枱', sub: 'Play a whole hand with Master Kong telling you every move.', alt: { href: '#/play', text: 'Skip it — play a game' } };
   }
+  if (!L['l13-second-game']?.done && !p.stats?.games && learn?.LESSONS?.some((l) => l.id === 'l13-second-game')) {
+    return { href: '#/learn/l13-second-game', title: 'Next: a second guided game', zh: '二局', sub: 'Chow, kong, and what happens when your discard lets someone win.', alt: { href: '#/play/first', text: 'Skip it — play a real game' } };
+  }
+  if (!p.stats?.games) return { href: '#/play/first', title: 'Play your first real game', zh: '開局', sub: 'An easy table, with Master Kong marking his suggested move. Tap Hint any time.', alt: { href: '#/learn', text: 'More lessons' } };
   return { href: '#/play', title: 'Play a game', zh: '開局', sub: 'Three computer players are waiting. Tap Hint any time.', alt: { href: '#/learn', text: 'More lessons' } };
 }
 

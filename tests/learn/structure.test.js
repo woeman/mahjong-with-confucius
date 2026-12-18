@@ -20,8 +20,8 @@ function collectStrings(obj, out = []) {
   return out;
 }
 
-test('12 lessons in order, with the required metadata', () => {
-  assert.equal(LESSONS.length, 12);
+test('13 lessons in order, with the required metadata', () => {
+  assert.equal(LESSONS.length, 13);
   LESSONS.forEach((l, i) => {
     assert.equal(l.number, i + 1);
     for (const f of ['id', 'title', 'summary']) assert.ok(nonEmpty(l[f]), `${l.id} ${f}`);

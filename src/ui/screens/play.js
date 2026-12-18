@@ -126,7 +126,7 @@ async function newGuidedGame(scriptId, lessonId, ctx) {
   const learn = await loadLearn();
   const script = learn?.SCRIPTS?.[scriptId];
   if (!script) throw new Error(`Unknown guided game “${scriptId}”`);
-  const wall = learn.engineWallOrder ? learn.engineWallOrder() : null;
+  const wall = script.wallOrder ? script.wallOrder() : learn.engineWallOrder ? learn.engineWallOrder() : null;
   const players = script.players.map((p, i) => ({ name: i === 0 ? (ctx.store.load().name || 'You') : p.name, kind: p.kind }));
   const game = engine.createGame({ rules: engine.HK_RULES, seed: 1, players, options: { ...script.options, presetWall: wall } });
   const g = { script, lessonId, mi: 0, queue: [], current: null, waiting: null, done: false };
@@ -273,20 +273,20 @@ function renderTable(main, ctx) {
             let best = 9;
             for (const k of new Set(kinds)) { const rest = kinds.slice(); rest.splice(rest.indexOf(k), 1); best = Math.min(best, engine.shanten(rest, melds, rules)); }
             n = best;
-            text = best === 0 ? '**Throw the right tile and you\'re ready** (one tile from winning)' : `After a good discard: **${best} ${best === 1 ? 'step' : 'steps'} from ready**`;
+            text = best === 0 ? '**Throw the right tile and you\'re ready** (one tile from winning)' : `After a good discard: **${best} tile ${best === 1 ? 'swap' : 'swaps'} from ready** · what's this?`;
           }
         } else {
           n = engine.shanten(kinds, melds, rules);
           if (n === 0) {
             const w = engine.waits(kinds, melds, rules);
             text = `**Ready!** Waiting for ${w.length ? w.map((k) => `[[${k}]]`).join('') : 'a tile that is all used up'}`;
-          } else text = `**${n} ${n === 1 ? 'step' : 'steps'} from ready**`;
+          } else text = `**${n} tile ${n === 1 ? 'swap' : 'swaps'} from ready** · what's this?`;
         }
       } catch { text = ''; }
       meterCache = { key, n, text };
     }
     if (!meterCache.text) return null;
-    const el = h('button.meter', { type: 'button', title: 'How close am I?', onclick: () => modal(meiSays('**How close am I?** Each step is one tile you still need to swap for a better one. When all four marks are lit you are **ready**: one tile away from winning, and I show you which tiles would win. Keep your hand flexible and the steps go quickly!', { pose: 'explain' }), { title: 'How close am I?' }) });
+    const el = h('button.meter', { type: 'button', title: 'How close am I?', onclick: () => modal(meiSays('**How close am I?** A “tile swap” is one turn where you draw a tile that helps and throw out one that doesn\'t. The number tells you how many good swaps you still need before you are **ready**: one tile away from winning. The lights fill up as you get close, and when all four are lit I show you exactly which tiles would win. Keep your hand flexible and the swaps come quickly!', { pose: 'explain' }), { title: 'How close am I?' }) });
     el.innerHTML = `<span class="pips" aria-hidden="true">${[3, 2, 1, 0].map((i) => `<i class="${meterCache.n <= i ? 'on' : ''}"></i>`).join('')}</span><span class="meter-text">${richText(meterCache.text, { tileSize: 18 })}</span>`;
     return el;
   }
@@ -621,12 +621,24 @@ function renderTable(main, ctx) {
   }
 
   // ---- hand end
+  /** One plain sentence about what the hand meant for you. */
+  function handSummary(r, players) {
+    const mine = r.deltas[HUMAN];
+    const pts = (n) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`;
+    if (r.type !== 'win') return 'Nobody won this hand. **No points change hands.**';
+    const w = players[r.winner].name;
+    if (r.winner === HUMAN) return `**You won ${pts(mine)}!**`;
+    if (r.from === HUMAN) return `${w} won with the tile you threw away, so **you pay ${pts(mine)}**.`;
+    if (r.selfDrawn) return `${w} drew the winning tile themselves, so everyone pays. **You pay ${pts(mine)}.**`;
+    return `${w} won with ${players[r.from].name}'s discard. ${players[r.from].name} pays, **so you pay nothing.**`;
+  }
   function showHandEnd() {
     const r = game.state.result;
     if (!r || S.shownHandEnd === r.handNumber) return;
     S.shownHandEnd = r.handNumber;
     const players = game.state.players;
     const body = h('div.hand-end');
+    body.append(h('p.he-summary', { html: richText(handSummary(r, players)) }));
     if (r.type === 'win') {
       const w = r.winner;
       const winHand = r.hands[w];
@@ -639,9 +651,15 @@ function renderTable(main, ctx) {
         h('div.he-hand', {},
           h('div.pick-hand', { html: winHand.map((k) => { const hl = !marked && k === r.winTile && (marked = true); return `<span class="tile" data-kind="${k}">${tileSVG(k, { size: ms, highlighted: hl })}</span>`; }).join('')
             + (r.melds[w] || []).map((m) => meldHTML(m, ms)).join('') + bonusHTML((r.bonus[w] || []).map((kind) => ({ kind })), Math.round(ms * 0.8), (w - game.state.dealer + 4) % 4) })),
-        h('p.center.small.muted', {}, r.score?.decompositionText ? `Split: ${r.score.decompositionText}` : ''),
-        r.score ? billEl(r.score.items, r.score.faan) : null,
-        r.score ? h('p.small', { html: richText(`${r.score.faan} faan = **${r.score.basePoints} points**. ${r.selfDrawn ? 'Self-drawn, so each other player pays.' : `${players[r.from].name} discarded the winning tile and pays.`}`) }) : null);
+        (() => {
+          // the scoring details: open when you won, folded away otherwise so a beginner isn't met by a wall of numbers
+          const parts = [
+            h('p.center.small.muted', {}, r.score?.decompositionText ? `Split: ${r.score.decompositionText}` : ''),
+            r.score ? billEl(r.score.items, r.score.faan) : null,
+            r.score ? h('p.small', { html: richText(`${r.score.faan} faan = **${r.score.basePoints} points**. ${r.selfDrawn ? 'Self-drawn, so each other player pays.' : `${players[r.from].name} discarded the winning tile and pays.`}`) }) : null];
+          if (w === HUMAN) return h('div', {}, ...parts);
+          return h('details.he-more', {}, h('summary', {}, 'How the score was worked out'), ...parts);
+        })());
     } else {
       body.append(meiSays('The wall ran out and nobody won — a **draw** (流局). Nobody pays, and the dealer deals again.', { pose: 'tea', size: 84, compact: true }));
     }
@@ -656,7 +674,7 @@ function renderTable(main, ctx) {
         h('div.pick-hand', { style: { justifyContent: 'flex-start' }, html: r.hands[q].map((k) => tileSVG(k, { size: 30, depth: 'flat' })).join('') + (r.melds[q] || []).map((m) => meldHTML(m, 26)).join('') })))));
     const title = r.type === 'win' ? `${r.winner === HUMAN ? 'You win!' : `${esc(players[r.winner].name)} wins`} · ${r.score?.faan ?? 0} faan` : 'Draw 流局';
     if (G) {
-      if (G.script.result?.say) body.firstChild.replaceWith(meiSays(G.script.result.say, { pose: 'cheer', size: 84, compact: true }));
+      if (G.script.result?.say) body.children[1].replaceWith(meiSays(G.script.result.say, { pose: 'cheer', size: 84, compact: true }));
       const at = ctx.store.load().lessons[G.lessonId]?.at;
       modal(body, { title, wide: true, closeLabel: null, persistent: true, actions: [{ label: 'Back to the lesson ›', primary: true, onClick: () => { session = null; ctx.navigate(`#/learn/${encodeURIComponent(G.lessonId)}/${(at ?? 0) + 1}`); } }] });
       return;
@@ -717,6 +735,13 @@ export async function render(main, params, ctx) {
   if (session?.guide) session = null; // leaving a guided game for normal play
   if (params[0] === 'new') { session = null; clearSavedGame(); }
   if (!session) { const saved = loadSavedGame(); if (saved) await resumeGame(saved); }
+  // "Play your first real game": straight to an easy table at 1 faan, with Master Kong coaching (no setup screen).
+  // A game already in progress is never thrown away; it simply carries on.
+  if (params[0] === 'first' && (!session || session.finished)) {
+    ctx.store.update((p) => { Object.assign(p.settings, { difficulty: 'easy', difficulties: ['easy', 'easy', 'easy'], length: 'east', minFaan: 1, showAll: false }); return p; });
+    await newGame({ diffs: ['easy', 'easy', 'easy'], length: 'east', minFaan: 1, showAll: false }, ctx);
+    history.replaceState(null, '', '#/play');
+  }
   if (session && !session.finished && params[0] !== 'setup') return renderTable(main, ctx);
   renderSetup(main, ctx);
   return () => {};
