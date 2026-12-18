@@ -63,7 +63,7 @@ export async function render(main, _params, ctx) {
     h('div.hero-seal', { html: '<span>麻</span><span>雀</span>' }),
     h('div.hero-text', {},
       h('h1.hero-title', {}, 'Mahjong'),
-      h('p.hero-sub', { html: 'Hong Kong style · learn with <span class="zh">孔子</span> Confucius' })),
+      h('p.hero-sub', { html: 'Hong Kong style · learn with <span class="zh">孔子</span>&nbsp;Confucius' })),
     h('div.hero-tiles', { html: ['wE', 'wS', 'wW', 'wN'].map((k) => tileSVG(k, { size: 40, labels: false })).join('') }));
   applyArt(hero, 'bg-home');
 

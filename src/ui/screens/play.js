@@ -220,6 +220,9 @@ function renderTable(main, ctx) {
     const thinking = thinkingOf();
     const cAdv = view.phase === 'turn' && view.turn === HUMAN ? coachAdvice() : null;
     if (cAdv?.action.type === 'discard' && hintId == null) hintId = cAdv.action.tileId;
+    // guided game: mark the tile Master Kong is asking for, so a beginner can find it
+    const gm = S.guide && view.phase === 'turn' && view.turn === HUMAN ? S.guide.peek() : null;
+    if (gm?.guided && gm.seat === HUMAN && gm.type === 'discard' && hintId == null) hintId = view.hand.find((x) => x.kind === gm.kind)?.id ?? null;
     table.innerHTML = [1, 2, 3].map((r) => oppHTML(view, (HUMAN + r) % 4, sz, { showAll: S.showAll, state: st, thinking: thinking === (HUMAN + r) % 4 })).join('')
       + pondHTML(view, sz, { lastId: last, animId, showAll: S.showAll, state: st })
       + meHTML(view, sz, { selectedId, drawnAnim, hintId, legalKongIds: kongIds });
@@ -433,6 +436,8 @@ function renderTable(main, ctx) {
 
   // ---- actions
   function doAct(action, p = HUMAN) {
+    // guided game: let Master Kong finish speaking first, or the script and the table fall out of step
+    if (G && p === HUMAN && (G.waiting || G.queue.length)) { toast('Master Kong is still talking. Tap Continue first.'); return false; }
     if (G && p === HUMAN && !G.allow(action)) {
       const m = G.peek();
       say({ ...m, say: m.wrong || m.say }, { pose: 'thinking' });
@@ -532,6 +537,9 @@ function renderTable(main, ctx) {
       else if (a.type === 'kong') { label = 'Kong 槓'; tiles = [k, k, k, k]; ui = 'kongButton'; explain.push(`**Kong:** you hold three ${nameOf(k)}; with this one you have all four. You'll draw a replacement tile.`); }
       else if (a.type === 'chow') { label = 'Chow 上'; tiles = a.kinds; ui = 'chowButton'; if (!explain.some((x) => x.startsWith('**Chow'))) explain.push(`**Chow:** a run of three in a row. Only allowed because ${from.name} is on your left — the player just before you.`); }
       else { label = 'Pass'; cls = ''; ui = 'passButton'; }
+      // guided game: light up the button Master Kong is asking for
+      const gm = S.guide?.peek();
+      if (gm?.guided && gm.seat === HUMAN && gm.type === a.type && a.type !== 'win') cls += ' glow guided-pick';
       return h('button.btn.btn-big', { type: 'button', class: cls, 'data-ui': ui, onclick: () => doAct(a) },
         h('span', {}, label), tiles ? h('span.mini', { html: tiles.map((x) => tileSVG(x, { size: 24, depth: 'flat', labels: false })).join('') }) : null);
     });
@@ -539,7 +547,7 @@ function renderTable(main, ctx) {
       h('div.claim-head', {},
         h('div.claim-tile', { html: tileSVG(k, { size: 56, highlighted: true }) }),
         h('div', {},
-          h('div.claim-title', { html: `${esc(from.name)} <span class="muted">(${where})</span> discarded <b>${esc(nameOf(k))}</b> <span class="zh">${describe(k).zh}</span>` }),
+          h('div.claim-title', { html: `${esc(from.name)} <span class="muted">(${WIND_EN[from.seatWind] || ''}${from.seatWind ? ', ' : ''}${where})</span> discarded <b>${esc(nameOf(k))}</b> <span class="zh">${describe(k).zh}</span>` }),
           h('div.claim-explain', { html: explain.map((x) => richText(x)).join('<br>') }))),
       (() => {
         const c = coachAdvice();

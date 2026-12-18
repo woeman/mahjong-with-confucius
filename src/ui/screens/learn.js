@@ -47,10 +47,10 @@ function meldsEl(melds, size) {
 }
 
 const UI_LABEL = {
-  hand: 'your hand of tiles (bottom of the table)', discardButton: 'the Discard button', claimBar: 'the claim buttons that pop up',
+  hand: 'your hand of tiles (bottom of the table)', discardButton: 'the Discard button', claimBar: 'the claim buttons that pop up when someone discards',
   pungButton: 'the Pung button', chowButton: 'the Chow button', kongButton: 'the Kong button', winButton: 'the Win! button',
-  passButton: 'the Pass button', wall: 'the wall counter', discardPool: 'the discards in the middle', meldArea: 'your exposed sets',
-  bonusArea: 'your flowers and seasons', hintButton: 'the Hint button', nextButton: 'the Next button', scoreboard: 'the scores',
+  passButton: 'the Pass button', wall: 'the tiles-left counter in the middle', discardPool: 'the discards in the middle', meldArea: 'your exposed sets',
+  bonusArea: 'your flowers and seasons', hintButton: 'the Hint button', nextButton: 'the Next button', scoreboard: 'the scores next to each player\'s name',
   windIndicator: 'the round wind marker', menu: 'the menu', lessonProgress: 'the lesson progress bar',
 };
 const UI_MOCK = {
@@ -59,6 +59,8 @@ const UI_MOCK = {
   winButton: '<span class="btn btn-gold btn-small">Win! 食糊</span>', passButton: '<span class="btn btn-small">Pass</span>',
   hintButton: `<span class="btn btn-small">${ICONS.hint} Hint</span>`, nextButton: '<span class="btn btn-primary btn-small">Next ›</span>',
   windIndicator: '<span class="chip red"><span class="zh">東</span> East round</span>',
+  claimBar: '<span class="btn btn-jade btn-small">Pung 碰</span> <span class="btn btn-jade btn-small">Chow 上</span> <span class="btn btn-small">Pass</span>',
+  wall: '<span class="chip">76 left</span>',
 };
 
 // ------------------------------------------------------------ list
@@ -173,7 +175,7 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
         h('div.card.lattice.lesson-intro', {},
           h('div.lesson-intro-ink', { html: lessonArtSVG(artNo, 110) }),
           h('h2', { html: `${esc(lesson.title)} ${lesson.zh ? `<span class="zh" style="color:var(--cinnabar)">${esc(lesson.zh)}</span>` : ''}` }),
-          lesson.minutes ? h('p.muted', {}, `About ${lesson.minutes} minutes · ${lesson.steps.length} steps · ${lesson.practice?.length || 0} practice puzzles`) : null,
+          lesson.minutes ? h('p.muted', {}, `About ${lesson.minutes} minutes${isQuick ? ', then a guided game' : ''} · ${lesson.steps.length} steps · ${lesson.practice?.length || 0} practice puzzles`) : null,
           lesson.objectives?.length ? h('div', {}, h('b', {}, 'In this lesson you will:'), h('ul', {}, lesson.objectives.map((o) => h('li', { html: richText(o) })))) : null),
         nav({ nextLabel: 'Start ›' }).row);
       return;
@@ -243,6 +245,8 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
         next.focus({ preventScroll: true });
       } else { tries++; ctx.sound.bad(); }
     };
+    // a gentle reminder that doesn't count as a wrong try (e.g. Check pressed with too few tiles)
+    const nudge = (msg) => { fb.replaceChildren(h('div.feedback.nudge', {}, h('span.fb-icon', { 'aria-hidden': 'true' }, '☞'), h('div', {}, msg))); };
     const check = (answer) => {
       let res;
       try { res = learn.checkAnswer ? learn.checkAnswer(step, answer) : { correct: false, feedback: 'Checker not available.' }; } catch (e) { res = { correct: false, feedback: String(e.message) }; }
@@ -278,6 +282,7 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
         controls.append(h('div.btn-row.end', {}, h('span.muted', {}, `Pick ${step.answer.length} tile${step.answer.length === 1 ? '' : 's'}`),
           h('button.btn.btn-jade.btn-big', { type: 'button', onclick: () => {
             if (right.has(step.id)) return;
+            if (sel.size !== step.answer.length) { nudge(`Pick ${step.answer.length} tile${step.answer.length === 1 ? '' : 's'}, then tap Check.`); return; }
             const res = check([...sel]);
             buttons.forEach((b) => b.classList.remove('wrongpick', 'reveal'));
             if (!res.correct) {
@@ -311,7 +316,7 @@ async function renderLesson(main, ctx, learn, lessonId, startAt) {
         redraw();
         visual.append(h('div.caption', {}, `Your ${step.goal === 'hand' ? 'hand' : step.goal || 'set'} (${step.size} tiles)`), trayEl, h('div.sub', {}, 'Tap tiles below to add them; tap a tile above to take it back.'), poolEl);
         controls.append(h('div.btn-row.end', {}, h('button.btn', { type: 'button', onclick: () => { tray.length = 0; redraw(); } }, 'Clear'),
-          h('button.btn.btn-jade.btn-big', { type: 'button', onclick: () => { if (!right.has(step.id)) check([...tray]); } }, 'Check')));
+          h('button.btn.btn-jade.btn-big', { type: 'button', onclick: () => { if (right.has(step.id)) return; if (tray.length < step.size) { nudge(`Put ${step.size} tiles in the row, then tap Check.`); return; } check([...tray]); } }, 'Check')));
         break;
       }
       case 'discard': {
