@@ -14,6 +14,22 @@ Plain web app (no build step, no dependencies), works on phones and desktops, of
 - **One-file version:** `node assets/build-single.cjs` writes `dist/mahjong.html` with everything inlined (no offline install).
 - Tests: `node --test` (Node 22). 108 test groups covering rules, scoring, lessons, AI, saved games and rank, all passing.
 
+## New: family table, everyone on their own phone (18 December 2026)
+
+- **Home → Family Table.** One phone taps **Host a table** and shows a four-letter code and a QR code. Everyone else
+  taps **Join a table** and types the code (or scans the QR code with the camera). Empty seats get Laozi, Zhuangzi or
+  the Buddha, at the level the host picks. Each phone shows only its own tiles; Hint, Why?, Rules and the "how close
+  am I?" meter work on every phone. The next hand starts when everyone has tapped Ready.
+- **How the phones talk:** the host's phone runs the game. The phones find each other through the free public PeerJS
+  service (no account, nothing to set up), then send moves directly to each other over WebRTC, or through PeerJS's free
+  relay when two networks can't reach each other. Every phone needs internet (home Wi-Fi or mobile data).
+- **Dropping out:** a phone that loses signal or locks its screen reconnects by itself. Meanwhile the host sees a
+  banner and can tap **Let the computer play for them**; the person gets their seat back when they return. If the host
+  phone reloads, its home screen offers **Re-open your family table** and the game carries on from the same move.
+- Family games don't change anyone's rank. Code: `src/net/host.js` (the table, tested in `tests/net`),
+  `src/net/peer.js` (connection), `src/ui/screens/family.js` (screens), `styles/family.css`.
+- Testing with your own PeerJS server: open the app once with `?peer=localhost:9000` (`?peer=default` switches back).
+
 ## New in version 4: plays better, easier to start (17 December 2026)
 
 - **Bots fixed.** A maths bug made Normal and Hard play almost at random, so many hands ended in a draw. A second bug
@@ -204,6 +220,6 @@ After adding files run `python3 assets/art/build-manifest.py` then `node assets/
 ## Where things are
 
 `src/engine` rules and scoring · `src/ai` opponents and hints · `src/learn` lessons, glossary, guided game ·
-`src/ui` screens, SVG tiles and the 3D garden (`garden3d.js` scene, `garden-weather.js` time and weather, `garden-props.js` scenery, `garden-audio.js` sounds and music, `music-panel.js` the ♪ panel) · `src/profile` profile and rank · `docs/` rules, engine, ranking · `NOTES-*.md` each
+`src/ui` screens, SVG tiles and the 3D garden (`garden3d.js` scene, `garden-weather.js` time and weather, `garden-props.js` scenery, `garden-audio.js` sounds and music, `music-panel.js` the ♪ panel) · `src/profile` profile and rank · `src/net` family table over the network · `docs/` rules, engine, ranking · `NOTES-*.md` each
 area's notes · `CONTRACT.md` how the parts fit together ·
 `assets/models` the four philosophers from AGORA · `assets/music` music list and Suno files · `dev/` test pages for the 3D scene (not needed to run the app).
