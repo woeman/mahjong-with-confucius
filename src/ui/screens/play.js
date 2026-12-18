@@ -10,6 +10,9 @@ import { applyGameResult, rankName } from '../../profile/rank.js';
 import { nameOf, describe, sortKinds } from '../../engine/tiles.js';
 import { billEl } from './learn.js';
 import { showMeaning } from '../meaning.js';
+import { openRulesCard } from '../rules-card.js';
+import { earnMilestone } from '../../profile/milestones.js';
+import { sealSVG } from '../decor.js';
 import * as garden from '../garden.js';
 import { saveGame, loadSavedGame, clearSavedGame, replaySavedGame } from '../saved-game.js';
 
@@ -193,7 +196,7 @@ function renderTable(main, ctx) {
     h('button.pb-btn', { type: 'button', onclick: () => showHint(), 'data-ui': 'hintButton', html: `${ICONS.hint}<span class="pb-l">Hint</span>` }),
     h('button.pb-btn', { type: 'button', onclick: () => openLog(), html: `${ICONS.why}<span class="pb-l">Why?</span>` }),
     h('button.pb-btn', { type: 'button', 'aria-pressed': String(S.showAll), onclick: (e) => { S.showAll = !S.showAll; if (S.showAll) S.trainingUsed = true; persist(S); e.currentTarget.setAttribute('aria-pressed', String(S.showAll)); draw(); toast(S.showAll ? 'Training view: all tiles shown (this game won\'t count for rank)' : 'Opponents\' tiles hidden again'); }, html: `${ICONS.eye}<span class="pb-l">Show all</span>` }),
-    h('button.pb-btn', { type: 'button', 'aria-label': 'Music and garden', onclick: (e) => { e.stopPropagation(); document.dispatchEvent(new CustomEvent('music:toggle')); }, html: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 18.5a2.5 2.5 0 1 1-2.5-2.5c.36 0 .7.07 1 .2V5.6l11-2.4v12.3a2.5 2.5 0 1 1-2.5-2.5c.36 0 .7.07 1 .2V7.3L9 8.9z"/></svg><span class="pb-l">Music</span>` }),
+    h('button.pb-btn', { type: 'button', 'data-ui': 'rulesButton', onclick: () => openRulesCard({ minFaan: S.cfg.minFaan }), html: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 3h10a2 2 0 0 1 2 2v14a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2V3zM6 3a2 2 0 0 0-2 2v2h2M9 8h6M9 12h6M9 16h4"/></svg><span class="pb-l">Rules</span>` }),
     h('button.pb-btn', { type: 'button', onclick: () => tableMenu(), 'data-ui': 'menu', html: `${ICONS.menu}<span class="pb-l">Options</span>` }));
   const table = h('div.table', { dataset: { anim: ctx.store.load().settings.animSpeed } });
   const ticker = h('button.ticker', { type: 'button', onclick: () => openLog(), 'aria-live': 'polite' });
@@ -321,7 +324,7 @@ function renderTable(main, ctx) {
     }
     if (view.phase !== 'turn' || view.turn !== HUMAN) {
       const who = view.phase === 'turn' ? view.players[view.turn].name : null;
-      actions.append(h('div.waiting', {}, who ? `${who} is thinking…` : view.phase === 'claim' ? 'Waiting for calls…' : ''));
+      actions.append(h('div.waiting', {}, who ? `${who} is thinking…` : view.phase === 'claim' ? 'Waiting for calls…' : ''), h('span.grow'), undoBtn() || '');
       return;
     }
     const win = legal.find((a) => a.type === 'win');
@@ -341,6 +344,7 @@ function renderTable(main, ctx) {
         const what = c.action.type === 'discard' ? `Master Kong would throw the ${nameOf(c.action.kind)} (marked)` : c.action.type === 'win' ? 'Master Kong says: declare your win!' : `Master Kong would ${c.action.type}`;
         return h('button.act-hint.coach-line', { type: 'button', onclick: () => showHint() }, `${what} · Why? ›`);
       })(),
+      undoBtn() || '',
       h('button.btn.btn-primary.btn-big', { type: 'button', 'data-ui': 'discardButton', disabled: !sel, onclick: () => sel && discard(sel.id) }, 'Discard'));
   }
 
@@ -361,10 +365,36 @@ function renderTable(main, ctx) {
       if (e.type === 'win') { ctx.sound.mahjong(e.player === HUMAN); if (e.player !== HUMAN) ctx.sound.bad(); callFlash(e.player, e.selfDrawn ? 'self' : 'win'); if (e.player === HUMAN) celebrate(); }
       if (e.type === 'exhaustiveDraw') ctx.sound.draw0();
       if (e.type === 'handEnd') recordHandStats();
+      if (e.player === HUMAN) milestonesFor(e);
       reactInGarden(e);
     }
     garden.active(castIdx(thinkingOf()));
     if (tick) ticker.innerHTML = `<span class="tk-icon">${ICONS.why}</span><span class="tk-text">${richText(tick.text)}</span>`;
+  }
+
+  // ---- milestones: a red seal the first time you pung, chow, kong, get ready, win…
+  function milestonesFor(e) {
+    const ids = [];
+    if (e.type === 'claim' && ['pung', 'chow', 'kong'].includes(e.claim)) ids.push(e.claim);
+    if (e.type === 'kong') ids.push('kong');
+    if (e.type === 'win') { ids.push('win'); if (e.selfDrawn) ids.push('selfDrawn'); if ((e.faan || 0) >= 3) ids.push('threeFaan'); }
+    if (e.type === 'discard') {
+      try {
+        const v = game.view(HUMAN);
+        const melds = v.players[HUMAN].melds.map((m) => ({ type: m.type, kinds: m.kinds, concealed: !!m.concealed }));
+        if (engine.shanten(v.hand.map((x) => x.kind), melds, rules) === 0) ids.push('ready');
+      } catch { /* ignore */ }
+    }
+    for (const id of ids) { const m = earnMilestone(ctx.store, id); if (m) stampMilestone(m); }
+  }
+  function stampMilestone(m) {
+    const el = h('div.ms-stamp', { role: 'status' },
+      h('span.ms-seal', { html: sealSVG(m.seal, 54) }),
+      h('span.ms-text', { html: `<b>${esc(m.title)}!</b><span>${esc(m.text)}</span>` }));
+    document.body.append(el);
+    ctx.sound.good?.();
+    setTimeout(() => el.classList.add('out'), 3600);
+    setTimeout(() => el.remove(), 4200);
   }
 
   // A big brush-stroke call in the middle of the table: 碰 Pung! 上 Chow! 槓 Kong! 食糊 Mahjong!
@@ -450,7 +480,7 @@ function renderTable(main, ctx) {
       try {
         const v = game.view(HUMAN);
         const rv = S.ai.reviewMove?.(v, game.legalActions(HUMAN), action, rules);
-        if (rv) (S.moments ||= []).push({ ...rv, hand: game.state.handNumber, chosen: action, phase: v.phase, claim: v.claim ? { kind: v.claim.tile.kind, from: v.claim.from } : null });
+        if (rv) (S.moments ||= []).push({ ...rv, at: S.actions?.length ?? 0, hand: game.state.handNumber, chosen: action, phase: v.phase, claim: v.claim ? { kind: v.claim.tile.kind, from: v.claim.from } : null });
         S.decisions = (S.decisions || 0) + 1;
       } catch { /* the review is a nicety; never block a move */ }
     }
@@ -500,6 +530,56 @@ function renderTable(main, ctx) {
     doAct(a, q);
   }
   /** On short phones the Discard/Win buttons sit below the fold: bring them into view on your turn. */
+  // ---- undo: take back your last discard (friendly games; the game then no longer counts for rank).
+  // The engine is deterministic, so we rebuild the table by replaying every action before that discard.
+  function undoIndex() {
+    if (G || !S.actions || S.finished) return -1;
+    for (let i = S.actions.length - 1; i >= 0; i--) {
+      const [p, a] = S.actions[i];
+      if (a.type === 'next') return -1; // never across the end of a hand
+      if (p === HUMAN && a.type === 'discard') return i;
+    }
+    return -1;
+  }
+  function undo() {
+    const i = undoIndex();
+    if (i < 0) return;
+    const go = () => {
+      const saved = { seed: S.seed, players: S.players, cfg: S.cfg, actions: S.actions.slice(0, i) };
+      const g2 = replaySavedGame(S.engine, saved);
+      if (!g2) { toast('Sorry, that move can\'t be taken back.', { tone: 'bad' }); return; }
+      S.game = g2; S.actions = saved.actions; S.trainingUsed = true;
+      S.moments = (S.moments || []).filter((m) => (m.at ?? 0) < i);
+      S.seq = g2.events.length;
+      S.log = S.log.filter((e) => e.seq == null || e.seq < S.seq);
+      S.log.push({ type: 'note', text: '**Master Kong:** We took back your last discard. Have another think!', hand: g2.state.handNumber });
+      persist(S);
+      ctx.navigate('#/play');
+    };
+    if (S.trainingUsed) { go(); return; }
+    modal(h('div', {}, meiSays('Of course you may take it back. While you learn, that is wise! But a game with take-backs **won\'t count towards your rank**.', { pose: 'smile', compact: true })),
+      { title: 'Take back your discard?', closeLabel: null, actions: [{ label: 'Keep playing' }, { label: 'Take it back', primary: true, onClick: () => { setTimeout(go, 220); } }] });
+  }
+  /** Replay the hand that just ended from its deal: every action before it is replayed, so the tiles are the same. */
+  function retryHand() {
+    let start = 0;
+    S.actions.forEach(([, a], i) => { if (a.type === 'next') start = i + 1; });
+    const saved = { seed: S.seed, players: S.players, cfg: S.cfg, actions: S.actions.slice(0, start) };
+    const g2 = replaySavedGame(S.engine, saved);
+    if (!g2) { toast('Sorry, this deal can\'t be replayed.', { tone: 'bad' }); return; }
+    const hand = g2.state.handNumber;
+    S.game = g2; S.actions = saved.actions; S.trainingUsed = true; S.shownHandEnd = 0;
+    S.moments = (S.moments || []).filter((m) => m.hand !== hand);
+    S.seq = g2.events.length;
+    S.log = S.log.filter((e) => e.hand !== hand || e.seq == null);
+    S.log.push({ type: 'note', text: '**Master Kong:** The same deal again. Let\'s see what you do differently!', hand });
+    persist(S);
+    ctx.navigate('#/play');
+  }
+  function undoBtn() {
+    return undoIndex() >= 0 ? h('button.btn.btn-small.btn-quiet.undo-btn', { type: 'button', 'data-ui': 'undoButton', onclick: () => undo(), title: 'Take back your last discard' }, '↶ Undo') : null;
+  }
+
   /** A short buzz when it's your move (setting "Buzz on my turn"; phones that support it). */
   function buzz() {
     try { if (ctx.store.load().settings.buzz !== false) navigator.vibrate?.(35); } catch { /* not supported */ }
@@ -628,6 +708,7 @@ function renderTable(main, ctx) {
       h('div.set-row', {}, h('div.lbl', { html: '<b>Computer speed</b><span>How long each computer player takes per turn.</span>' }), speed),
       h('div.set-row', {}, h('div.lbl', { html: `<b>This game</b><span>${S.cfg.length === 'full' ? 'Full game' : 'East round'} · min ${S.cfg.minFaan} faan · opponents ${S.cfg.diffs.join(', ')}</span>` })),
       h('div.btn-row', { style: { marginTop: '.8rem' } },
+        h('button.btn', { type: 'button', onclick: (e) => { e.stopPropagation(); m.close(); document.dispatchEvent(new CustomEvent('music:toggle')); } }, '♪ Music & garden'),
         h('a.btn', { href: '#/scoring/reference', onclick: () => m.close() }, 'Scoring hands'),
         h('a.btn', { href: '#/tiles', onclick: () => m.close() }, 'Tile gallery'),
         h('button.btn.btn-primary', { type: 'button', onclick: () => { m.close(); if (confirm('Abandon this game and set up a new one?')) { session = null; clearSavedGame(); ctx.navigate('#/play'); } } }, 'New game…'))),
@@ -719,13 +800,17 @@ function renderTable(main, ctx) {
       modal(body, { title, wide: true, closeLabel: null, persistent: true, actions: [{ label: 'Back to the lesson ›', primary: true, onClick: () => { session = null; ctx.navigate(`#/learn/${encodeURIComponent(G.lessonId)}/${(at ?? 0) + 1}`); } }] });
       return;
     }
-    modal(body, { title, wide: true, closeLabel: null, persistent: true, actions: [{ label: r.next?.gameOver ? 'See final results ›' : 'Next hand ›', primary: true, onClick: () => { doAct({ type: 'next' }); } }] });
+    if (S.actions) body.append(h('p.small.muted.retry-note', {}, 'Try this deal again: the same tiles, so you can use Master Kong\'s advice. A game with replays doesn\'t count for rank.'));
+    modal(body, { title, wide: true, closeLabel: null, persistent: true, actions: [
+      ...(S.actions ? [{ label: '↺ Try this deal again', onClick: () => { setTimeout(retryHand, 220); } }] : []),
+      { label: r.next?.gameOver ? 'See final results ›' : 'Next hand ›', primary: true, onClick: () => { doAct({ type: 'next' }); } }] });
   }
 
   // ---- game end
   function showGameEnd() {
     if (document.querySelector('.modal-back.in')) return;
     S.finished = true;
+    { const m = earnMilestone(ctx.store, 'game'); if (m) stampMilestone(m); }
     clearSavedGame();
     const st = game.state;
     const ranking = st.final?.ranking || [0, 1, 2, 3].sort((a, b) => st.scores[b] - st.scores[a]);
@@ -736,7 +821,7 @@ function renderTable(main, ctx) {
     }
     let rankBox;
     if (S.trainingUsed) {
-      rankBox = h('p.feedback.bad', {}, 'Training view was on during this game, so it doesn\'t count towards your rank.');
+      rankBox = h('p.feedback.bad', {}, 'This game used training help (showing all tiles, taking back a discard or replaying a deal), so it doesn\'t count towards your rank.');
     } else {
       const res = S.rankResult;
       const d = res.change.delta;
