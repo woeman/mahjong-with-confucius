@@ -9,8 +9,20 @@ import { SAYINGS } from '../../learn/sayings.js';
 import { loadSavedGame } from '../saved-game.js';
 const LOTUS = '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><g fill="none" stroke="#8e2318" stroke-width="2" stroke-linejoin="round"><path d="M24 10c-5 6-6 13 0 22 6-9 5-16 0-22z" fill="#f3b6c3"/><path d="M24 32c-9-2-15-8-16-16 7 1 12 6 16 16z" fill="#f6c9d2"/><path d="M24 32c9-2 15-8 16-16-7 1-12 6-16 16z" fill="#f6c9d2"/><path d="M6 36c8 4 28 4 36 0" stroke="#3f6f5a"/><path d="M10 40c6 2 22 2 28 0" stroke="#3f6f5a" opacity=".6"/></g></svg>';
 
+/** A family table this phone was at in the last few hours (see screens/family.js). */
+function familyTable() {
+  const get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+  const recent = (x) => x && Date.now() - new Date(x.savedAt || x.at || 0).getTime() < 3 * 3600 * 1000;
+  const j = get('mahjong.family.join.v1'), hst = get('mahjong.family.host.v1');
+  if (recent(j) && j.code) return { href: `#/family/join/${j.code}`, title: `Back to the family table ${j.code}`, zh: '家', sub: 'Sit back down at the game you were playing on this phone.', alt: { href: '#/family', text: 'Something else' } };
+  if (recent(hst) && hst.code && hst.started) return { href: '#/family/host/resume', title: `Re-open your family table ${hst.code}`, zh: '家', sub: 'Everyone else\'s phones reconnect once it\'s open.', alt: { href: '#/family', text: 'Something else' } };
+  return null;
+}
+
 /** The one thing to do next, at the top of the screen: carry on a game, start learning, or play. */
 function nextStep(p, learn) {
+  const fam = familyTable();
+  if (fam) return fam;
   const saved = loadSavedGame();
   if (saved) return { href: '#/play', title: 'Continue your game', zh: '對局', sub: `Hand ${saved.hand || 1} · ${saved.cfg?.length === 'full' ? 'full game' : 'East round'} · it was saved on this device`, alt: null };
   const L = p.lessons || {};
@@ -88,6 +100,7 @@ export async function render(main, _params, ctx) {
   const items = [
     { href: '#/learn', cls: 'primary', title: 'Learn', zh: '學', sub: total ? `${done} of ${total} lessons done` : 'Step-by-step lessons', icon: ICONS.learn, art: 'menu-learn' },
     { href: '#/play', cls: '', title: 'Play', zh: '玩', sub: 'A friendly game against 3 computer players', icon: fan(['m5', 'dR', 'p5']), art: 'menu-play' },
+    { href: '#/family', cls: '', title: 'Family Table', zh: '家', sub: 'Play together, each on your own phone', icon: fan(['wE', 'wS', 'wW', 'wN']), art: 'menu-family' },
     { href: '#/drills', cls: '', title: 'Quick Drills', zh: '習', sub: 'Two-minute rounds: which tile wins, which to throw', icon: fan(['p3', 'p4', 's5']), art: 'menu-drills' },
     { href: '#/scoring', cls: '', title: 'Scoring Helper', zh: '計', sub: 'Count the faan of any hand', icon: ICONS.scoring, art: 'menu-scoring' },
     { href: '#/profile', cls: '', title: 'Profile & Rank', zh: '段', sub: `${rankName(r.index)}`, icon: ICONS.profile, art: 'menu-profile' },
@@ -107,7 +120,7 @@ export async function render(main, _params, ctx) {
 
   const menu = h('nav.home-menu', { 'aria-label': 'Main menu' },
     items.map((it, i) => h('a.menu-card', { href: it.href, class: it.cls },
-      h('span.menu-ink', { html: lessonArtSVG([2, 12, 3, 9, 6, 4, 7][i] || 1, 92) }),
+      h('span.menu-ink', { html: lessonArtSVG([2, 12, 8, 3, 9, 6, 4, 7][i] || 1, 92) }),
       swapInArt(h('span.menu-icon', { html: it.icon }), it.art),
       h('span.menu-text', {},
         h('span.menu-title', { html: `${it.title} <span class="zh">${it.zh}</span>` }),

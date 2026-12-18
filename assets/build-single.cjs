@@ -31,7 +31,7 @@ const assetFiles = [
 const assets = Object.fromEntries(assetFiles.map((f) => [f, dataURL(f)]));
 
 // 3. styles, with their url(...) inlined
-const css = ['styles/base.css', 'styles/screens.css', 'styles/play.css', 'styles/garden.css'].map((f) =>
+const css = ['styles/base.css', 'styles/screens.css', 'styles/play.css', 'styles/garden.css', 'styles/family.css'].map((f) =>
   read(f).toString('utf8').replace(/url\((['"]?)\.\.\/(assets\/[^'")]+)\1\)/g, (m, q, p) => `url("${dataURL(p)}")`)).join('\n');
 
 // 4. page

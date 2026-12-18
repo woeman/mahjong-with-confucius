@@ -17,6 +17,7 @@ const ROUTES = {
   '': () => import('./screens/home.js'),
   learn: () => import('./screens/learn.js'),
   play: () => import('./screens/play.js'),
+  family: () => import('./screens/family.js'),
   scoring: () => import('./screens/scoring.js'),
   profile: () => import('./screens/profile.js'),
   settings: () => import('./screens/settings.js'),
@@ -73,7 +74,7 @@ async function route() {
     hideBar() { $('.topbar', app)?.remove(); },
   };
   app.replaceChildren(main);
-  document.body.dataset.screen = name || 'home';
+  document.body.dataset.screen = name === 'family' ? 'play' : name || 'home'; // the family table shares the play screen's look
   // the garden's camera follows the screen; the play and learn screens refine it (cast, poses)
   garden.mode(name === 'learn' ? 'learn' : name === 'garden' ? 'relax' : 'home', { tutor: 'confucius', cast: ['laozi', 'zhuangzi', 'buddha'] });
   window.scrollTo(0, 0);
