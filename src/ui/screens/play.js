@@ -445,6 +445,15 @@ function renderTable(main, ctx) {
       return false;
     }
     if (p === HUMAN && !game.legalActions(HUMAN).length) return false; // a stale button, e.g. a double tap on Win
+    // Master Kong's after-hand review: note clearly weaker choices (never in guided games)
+    if (!G && p === HUMAN && action.type !== 'next') {
+      try {
+        const v = game.view(HUMAN);
+        const rv = S.ai.reviewMove?.(v, game.legalActions(HUMAN), action, rules);
+        if (rv) (S.moments ||= []).push({ ...rv, hand: game.state.handNumber, chosen: action, phase: v.phase, claim: v.claim ? { kind: v.claim.tile.kind, from: v.claim.from } : null });
+        S.decisions = (S.decisions || 0) + 1;
+      } catch { /* the review is a nicety; never block a move */ }
+    }
     if (G && p === HUMAN) { G.consumeHuman(); G.current = null; banner.classList.add('hidden'); }
     try { game.act(p, action); } catch (e) { console.error(e); toast(e.message.split(' — ').pop(), { tone: 'bad', ms: 4000 }); return false; }
     if (!G && S.actions) { S.actions.push([p, action]); persist(S); }
@@ -491,7 +500,12 @@ function renderTable(main, ctx) {
     doAct(a, q);
   }
   /** On short phones the Discard/Win buttons sit below the fold: bring them into view on your turn. */
+  /** A short buzz when it's your move (setting "Buzz on my turn"; phones that support it). */
+  function buzz() {
+    try { if (ctx.store.load().settings.buzz !== false) navigator.vibrate?.(35); } catch { /* not supported */ }
+  }
   function revealActions() {
+    buzz();
     requestAnimationFrame(() => {
       const r = actions.getBoundingClientRect();
       if (r.bottom > innerHeight + 2 && claimPanel.classList.contains('hidden')) actions.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -518,7 +532,7 @@ function renderTable(main, ctx) {
         if (st.phase === 'claim') {
           for (const q of [1, 2, 3]) if (game.state.phase === 'claim' && game.legalActions(q).length) aiAct(q);
           if (G) await narrate();
-          if (game.state.phase === 'claim' && game.legalActions(HUMAN).length) { draw(); showClaim(); guideHuman(); break; }
+          if (game.state.phase === 'claim' && game.legalActions(HUMAN).length) { draw(); showClaim(); guideHuman(); buzz(); break; }
           await sleep(Math.min(250, delay() / 2));
           continue;
         }
@@ -621,6 +635,30 @@ function renderTable(main, ctx) {
   }
 
   // ---- hand end
+  /** One review note in Master Kong's words. */
+  function momentText(m, players) {
+    const nm = (k) => nameOf(k);
+    const past = { pung: 'punged', chow: 'chowed', kong: 'made a kong with', pass: 'passed on', win: 'won with' };
+    const want = { pung: 'pung it', chow: 'chow it', kong: 'make a kong with it', pass: 'pass', win: 'win with it' };
+    const why = m.reason ? ` ${m.reason}` : '';
+    if (m.claim) {
+      const who = players[m.claim.from].name, k = m.claim.kind;
+      if (m.missedWin) return `When ${who} threw the ${nm(k)} [[${k}]], **you could have won!** Look for the gold Win button whenever it lights up.`;
+      return `${who} threw the ${nm(k)} [[${k}]] and you ${past[m.chosen.type] || m.chosen.type} it. I would have chosen to **${want[m.best.type] || m.best.type}**.${why}`;
+    }
+    if (m.missedWin) return 'Your hand was complete on your turn, but you discarded. **Tap Win** instead whenever it lights up!';
+    if (m.chosen.type === 'discard' && m.best.type === 'discard') return `You threw the ${nm(m.chosen.kind)} [[${m.chosen.kind}]]. I would have thrown the **${nm(m.best.kind)}** [[${m.best.kind}]].${why}`;
+    if (m.best.type === 'kong') return `You could have declared a **kong** of ${nm(m.best.kind)} [[${m.best.kind}]] here.${why}`;
+    return `I would have chosen differently here.${why}`;
+  }
+  function reviewEl(r) {
+    const mine = (S.moments || []).filter((m) => m.hand === r.handNumber).sort((a, b) => b.gap - a.gap).slice(0, 2);
+    const players = game.state.players;
+    const items = mine.length ? mine.map((m) => h('li', { html: richText(momentText(m, players), { tileSize: 20 }) }))
+      : (S.decisions || 0) >= 3 ? [h('li', { html: richText('I would have played this hand just as you did. **Well done!**') })] : [];
+    if (!items.length) return null;
+    return h('div.he-review', {}, h('h3', { html: 'Master Kong\'s review <span class="zh">師說</span>' }), h('ul', {}, items));
+  }
   /** One plain sentence about what the hand meant for you. */
   function handSummary(r, players) {
     const mine = r.deltas[HUMAN];
@@ -663,6 +701,8 @@ function renderTable(main, ctx) {
     } else {
       body.append(meiSays('The wall ran out and nobody won — a **draw** (流局). Nobody pays, and the dealer deals again.', { pose: 'tea', size: 84, compact: true }));
     }
+    if (!G) { const rv = reviewEl(r); if (rv) body.append(rv); }
+    S.decisions = 0;
     body.append(h('table.history', {}, h('tbody', {}, players.map((pl, q) => h('tr', {},
       h('td', { html: `<span class="zh">${WIND_ZH[game.view(q).seatWind]}</span> ${esc(pl.name)}${q === HUMAN ? ' (you)' : ''}` }),
       h('td.d', { class: r.deltas[q] > 0 ? 'up' : r.deltas[q] < 0 ? 'down' : '' }, r.deltas[q] > 0 ? `+${r.deltas[q]}` : String(r.deltas[q])),

@@ -234,3 +234,7 @@ main.play { max-width: none; padding: 0; }
 .he-summary { font-size: 1.12rem; text-align: center; margin: 0 0 .6rem; padding: .55rem .8rem; border-radius: 12px; background: var(--gold-faint); border: 1px solid var(--gold-soft); }
 .he-more { margin: .5rem 0; }
 .he-more > summary { cursor: pointer; font-weight: 650; padding: .3rem 0; }
+/* Master Kong's review of your hand */
+.he-review { margin: .6rem 0; padding: .6rem .8rem; border-radius: 12px; background: var(--jade-soft); border: 1px solid #a9d2be; }
+.he-review h3 { margin: 0 0 .3rem; font-size: 1rem; color: var(--jade-deep); }
+.he-review ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; }

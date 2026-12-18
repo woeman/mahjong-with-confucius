@@ -1,6 +1,6 @@
-import { h } from '../dom.js';
+import { h, richText } from '../dom.js';
 import { meiSays } from '../teacher.js';
-import { tileSVG } from '../tiles-svg.js';
+import { tileSVG, tilesRowHTML } from '../tiles-svg.js';
 import { ICONS, cloudSVG, plumBranchSVG, inkMountainsSVG, sealDividerSVG, lessonArtSVG } from '../decor.js';
 import { applyArt, swapInArt } from '../art.js';
 import { rankName, rankInfo } from '../../profile/rank.js';
@@ -29,6 +29,39 @@ function nextStep(p, learn) {
   }
   if (!p.stats?.games) return { href: '#/play/first', title: 'Play your first real game', zh: '開局', sub: 'An easy table, with Master Kong marking his suggested move. Tap Hint any time.', alt: { href: '#/learn', text: 'More lessons' } };
   return { href: '#/play', title: 'Play a game', zh: '開局', sub: 'Three computer players are waiting. Tap Hint any time.', alt: { href: '#/learn', text: 'More lessons' } };
+}
+
+/**
+ * Puzzle of the day: one choice puzzle a day, drawn from the lessons you have finished, so the rules
+ * stick between games. Answered inline; the result is kept for the day.
+ */
+function dailyPuzzle(p, learn, ctx) {
+  if (!learn?.checkAnswer) return null;
+  const lessons = [learn.QUICK_START, ...(learn.LESSONS || [])].filter((l) => l && p.lessons?.[l.id]?.done);
+  const pool = lessons.flatMap((l) => (l.practice || []).filter((s) => s.type === 'quiz' && s.choices?.length).map((s) => ({ l, s })));
+  if (!pool.length) return null;
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+  const { l, s: step } = pool[(day * 7919) % pool.length];
+  const done = p.daily?.day === day ? p.daily : null;
+  const fb = h('div.fb-host', { 'aria-live': 'polite' });
+  const btns = step.choices.map((c, i) => h('button.btn.choice', { type: 'button', disabled: !!done, onclick: () => {
+    const res = learn.checkAnswer(step, i);
+    btns.forEach((b, j) => { b.disabled = true; if (step.choices[j].correct) b.classList.add('right'); });
+    if (!res.correct) btns[i].classList.add('wrong');
+    fb.replaceChildren(h('div.feedback', { class: res.correct ? 'good' : 'bad', html: `<span class="fb-icon" aria-hidden="true">${res.correct ? '✓' : '✗'}</span><div>${richText(`**${res.correct ? 'Correct!' : 'Not quite.'}** ${res.feedback || ''}`)}<div class="small">Come back tomorrow for another puzzle.</div></div>` }));
+    ctx.sound?.[res.correct ? 'good' : 'bad']?.();
+    ctx.store.update((q) => { q.daily = { day, right: res.correct }; if (res.correct) q.stats.puzzlesRight = (q.stats.puzzlesRight || 0) + 1; return q; });
+  } }, h('span', { html: richText(c.text) }), c.tiles?.length ? h('span', { html: tilesRowHTML(c.tiles, { size: 26 }) }) : null));
+  if (done) {
+    btns.forEach((b, j) => { if (step.choices[j].correct) b.classList.add('right'); });
+    fb.append(h('p.small.muted', {}, done.right ? 'You solved today\'s puzzle. Come back tomorrow for another!' : 'Today\'s answer is marked. Come back tomorrow for another!'));
+  }
+  return h('section.card.lattice.daily-puzzle', {},
+    h('h2.panel-title', { html: 'Puzzle of the day <span class="zh">日課</span>' }),
+    h('p.small.muted', {}, `From ${l.number ? `Lesson ${l.number}` : 'the quick start'}: ${l.title}`),
+    step.tiles?.length ? h('div.dp-tiles', { html: tilesRowHTML(step.tiles, { size: 34 }) }) : null,
+    h('p.dp-q', { html: richText(step.text) }),
+    h('div.choices', {}, btns), fb);
 }
 
 function greeting(p, lessonsDone, total) {
@@ -93,6 +126,7 @@ export async function render(main, _params, ctx) {
   main.append(hero,
     start,
     h('div.home-greet', {}, meiSays(g.text, { pose: g.pose, size: 104 })),
+    dailyPuzzle(p, learn, ctx),
     menu,
     h('figure.home-saying', {}, h('div.ink-foot', { html: inkMountainsSVG({ height: 70 }) }), h('p.zh', {}, say.zh), h('p', {}, say.en), h('figcaption', {}, `Saying of the day · ${say.who}, ${say.src}`)),
     h('div.ink-divider', { html: sealDividerSVG('和') }),
