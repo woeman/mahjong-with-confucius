@@ -94,7 +94,7 @@ export function pondHTML(view, sz, { lastId, animId, showAll, state }) {
     const pl = view.players[p];
     const pos = POS[(p - view.me + 4) % 4];
     const tiles = pl.discards.map((d) => t(d.kind, sz.pond, { depth: 'flat', id: d.id, cls: [d.id === lastId ? 'last' : '', d.id === animId ? `anim-in from-${pos}` : ''].join(' ').trim(), labels: sz.pond >= 26 ? undefined : false })).join('');
-    return `<div class="zone zone-${pos}" data-p="${p}"><span class="zone-wind" title="${WIND_EN[pl.seatWind]}'s discards">${WIND_ZH[pl.seatWind]}</span>${tiles}</div>`;
+    return `<div class="zone zone-${pos}" data-p="${p}"><span class="zone-wind" title="${esc(p === view.me ? 'Your' : `${pl.name}'s`)} discards">${WIND_ZH[pl.seatWind]}<small>${esc(p === view.me ? 'You' : pl.name.replace(/^The /, ''))}</small></span>${tiles}</div>`;
   };
   const wallPeek = showAll && state ? `<div class="wall-peek" title="Next tiles in the wall">${state.wall.slice(0, sz.phone ? 6 : 10).map((x) => t(x.kind, sz.phone ? 15 : 22, { depth: 'flat', labels: false })).join('')}</div>` : '';
   const centre = `<div class="pond-centre" data-ui="windIndicator">
