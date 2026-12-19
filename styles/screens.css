@@ -52,7 +52,7 @@ main.home { max-width: 760px; padding-top: max(1rem, env(safe-area-inset-top)); 
 .menu-title .zh { color: var(--cinnabar); font-size: 1.05rem; margin-left: .25rem; }
 .menu-sub { color: var(--ink-soft); font-size: .92rem; }
 .menu-arrow { font-size: 2rem; color: var(--gold); line-height: 1; }
-.home-foot { margin-top: 1.4rem; text-align: center; font-size: .92rem; color: var(--ink-soft); }
+.home-foot { margin: 1.4rem auto 0; max-width: 520px; text-align: center; font-size: .92rem; color: var(--ink-soft); background: var(--paper); border: 1px solid var(--paper-edge); border-radius: 999px; padding: .5rem 1rem; }
 .home-foot a { color: var(--cinnabar-deep); font-weight: 600; }
 @media (max-width: 560px) {
   .home-hero { grid-template-columns: auto 1fr; padding: 1.1rem 1rem; }
