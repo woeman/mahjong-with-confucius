@@ -42,7 +42,7 @@ export function rulesCardEl({ minFaan = 1 } = {}) {
     h('section', {},
       h('h3', {}, 'Who pays'),
       h('p', { html: richText('If you win on someone\'s **discard**, that player pays it all. If you **draw** the winning tile yourself, everyone pays.') })),
-    h('p.small.muted', { html: 'Every scoring hand is in <a href="#/scoring/reference">All scoring hands</a>.' }));
+    h('p.small.muted', { html: 'Every scoring hand is in <a href="#/scoring/reference">All scoring hands</a>. Every word, from pung to faan, is in <a href="#/learn/words">Words to know</a>.' }));
 }
 
 export function openRulesCard(opts) {

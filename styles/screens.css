@@ -308,3 +308,5 @@ html.garden-on .daily-puzzle { background: var(--silk-glass, rgba(252,246,232,.9
 /* Name that tile */
 .drill-names { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
 .drill-names .drill-name { padding: .8rem .5rem; font-size: 1.05rem; }
+.gloss-search { width: 100%; max-width: 420px; margin: 0 0 .8rem; padding: .6rem .9rem; border-radius: 999px; border: 1.5px solid var(--gold-soft); background: var(--paper); font: inherit; }
+.gloss-lesson { display: inline-block; margin-top: .35rem; }
