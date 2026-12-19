@@ -301,3 +301,10 @@ html.garden-on .daily-puzzle { background: var(--silk-glass, rgba(252,246,232,.9
 .pg-bar i.first { background: var(--gold); }
 .pg-bar span { font-size: .72rem; color: var(--ink-soft); margin-top: .2rem; height: 1rem; }
 .pg-bar:hover i { filter: brightness(1.1); }
+
+/* Practice streak on the home screen */
+.home-streak { display: flex; align-items: center; gap: .6rem; margin-top: .6rem; padding: .45rem .8rem; border-radius: 12px; background: var(--gold-faint); border: 1px solid var(--gold-soft); font-size: .95rem; }
+.streak-num { flex: none; display: grid; place-items: center; min-width: 2.2rem; height: 2.2rem; padding: 0 .3rem; border-radius: 50%; background: var(--cinnabar); color: #fff8ea; font: 800 1.15rem var(--font-display); }
+/* Name that tile */
+.drill-names { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
+.drill-names .drill-name { padding: .8rem .5rem; font-size: 1.05rem; }
