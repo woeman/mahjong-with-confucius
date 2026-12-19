@@ -271,3 +271,6 @@ main.play { max-width: none; padding: 0; }
 .walk-nav { display: flex; justify-content: space-between; align-items: center; margin-top: .6rem; gap: .5rem; }
 .levelup { margin-top: .8rem; padding: .7rem; border-radius: 14px; background: var(--gold-faint); border: 1px solid var(--gold-soft); }
 .levelup .btn-row { margin-top: .6rem; flex-wrap: wrap; }
+.tile-count { margin: 0 0 .8rem; padding: .5rem .8rem; border-radius: 10px; background: var(--jade-soft); border: 1px solid #a9d2be; }
+.read-hand { margin: .8rem 0 0; padding-left: 1.1rem; display: grid; gap: .5rem; line-height: 1.6; }
+.read-hand .tile-inline { vertical-align: middle; }

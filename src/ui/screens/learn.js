@@ -110,15 +110,34 @@ async function renderList(main, ctx, learn) {
           h('div', {}, l.minutes ? `${l.minutes} min` : ''),
           st.done ? h('span.chip.jade', {}, 'Done') : st.at ? h('span.chip', {}, 'Started') : i === nextIdx ? h('span.chip.red', {}, 'Next') : null));
     })));
-  if (learn.GLOSSARY?.length) {
-    main.append(h('div.ink-divider', { html: sealDividerSVG('學') }), h('section.glossary', {},
-      h('h2.panel-title', { html: 'Words to know <span class="zh">詞彙</span>' }),
-      h('div.gloss-grid', {}, learn.GLOSSARY.map((g) => h('div.gloss', {},
-        h('b', {}, g.en), g.zh ? h('span.zh', {}, g.zh) : null,
-        (g.jyutping || g.pinyin) ? h('div.py', {}, [g.jyutping && `Cantonese ${g.jyutping}`, g.pinyin && `Mandarin ${g.pinyin}`].filter(Boolean).join(' · ')) : null,
-        h('p', { html: richText(g.meaning || '', { tileSize: 22 }) }),
-        g.tiles?.length ? tilesRow(g.tiles, { size: 30 }) : null)))));
-  }
+  if (learn.GLOSSARY?.length) main.append(h('div.ink-divider', { html: sealDividerSVG('學') }), glossaryEl(learn.GLOSSARY, { lessons: learn.LESSONS || [] }));
+}
+
+/** Words to know, with a search box: "pung", "碰", "faan"… */
+function glossaryEl(list, { autofocus = false, lessons = [] } = {}) {
+  const cards = list.map((g) => {
+    const el = h('div.gloss', { id: `w-${g.id}` },
+      h('b', {}, g.en), g.zh ? h('span.zh', {}, g.zh) : null,
+      (g.jyutping || g.pinyin) ? h('div.py', {}, [g.jyutping && `Cantonese ${g.jyutping}`, g.pinyin && `Mandarin ${g.pinyin}`].filter(Boolean).join(' · ')) : null,
+      h('p', { html: richText(g.meaning || '', { tileSize: 22 }) }),
+      g.tiles?.length ? tilesRow(g.tiles, { size: 30 }) : null,
+      (() => { const l = g.lesson && lessons.find((x) => x.number === g.lesson); return l ? h('a.small.gloss-lesson', { href: `#/learn/${encodeURIComponent(l.id)}` }, `Lesson ${l.number}: ${l.title} ›`) : null; })());
+    el._text = `${g.en} ${g.zh || ''} ${g.jyutping || ''} ${g.pinyin || ''} ${g.meaning || ''}`.toLowerCase();
+    return el;
+  });
+  const none = h('p.muted.hidden', {}, 'No word matches that. Try "pung", "faan" or "dragon".');
+  const search = h('input.gloss-search', { type: 'search', placeholder: 'Search: pung, faan, 碰…', 'aria-label': 'Search the words' });
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    let n = 0;
+    for (const c of cards) { const show = !q || c._text.includes(q); c.classList.toggle('hidden', !show); if (show) n++; }
+    none.classList.toggle('hidden', n > 0);
+  });
+  if (autofocus) setTimeout(() => search.focus(), 100);
+  return h('section.glossary', {},
+    h('h2.panel-title', { html: 'Words to know <span class="zh">詞彙</span>' }),
+    search, none,
+    h('div.gloss-grid', {}, cards));
 }
 
 // a saying to take away from each lesson (indexes into SAYINGS)
@@ -420,6 +439,11 @@ export function billEl(items, total) {
 
 export async function render(main, params, ctx) {
   const learn = await loadLearn();
+  if (params[0] === 'words') {
+    ctx.setBar({ title: 'Words', zh: '詞彙', back: '#/learn' });
+    main.append(glossaryEl(learn?.GLOSSARY || [], { lessons: learn?.LESSONS || [] }));
+    return null;
+  }
   if (params[0]) return renderLesson(main, ctx, learn, params[0], params[1]);
   return renderList(main, ctx, learn);
 }

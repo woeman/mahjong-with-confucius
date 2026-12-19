@@ -18,6 +18,7 @@ import { winWalkthrough } from '../walkthrough.js';
 import { levelUpSuggestion, answerLevelUp } from '../../profile/levelup.js';
 import { markPracticeDay } from '../../profile/streak.js';
 import { gameTips } from '../game-tips.js';
+import { readHand } from '../read-hand.js';
 import * as garden from '../garden.js';
 import { saveGame, loadSavedGame, clearSavedGame, replaySavedGame } from '../saved-game.js';
 
@@ -281,20 +282,27 @@ function renderTable(main, ctx) {
             let best = 9;
             for (const k of new Set(kinds)) { const rest = kinds.slice(); rest.splice(rest.indexOf(k), 1); best = Math.min(best, engine.shanten(rest, melds, rules)); }
             n = best;
-            text = best === 0 ? '**Throw the right tile and you\'re ready** (one tile from winning)' : `After a good discard: **${best} tile ${best === 1 ? 'swap' : 'swaps'} from ready** · what's this?`;
+            text = best === 0 ? '**Throw the right tile and you\'re ready** · read my hand ›' : `After a good discard: **${best} tile ${best === 1 ? 'swap' : 'swaps'} from ready** · read my hand ›`;
           }
         } else {
           n = engine.shanten(kinds, melds, rules);
           if (n === 0) {
             const w = engine.waits(kinds, melds, rules);
             text = `**Ready!** Waiting for ${w.length ? w.map((k) => `[[${k}]]`).join('') : 'a tile that is all used up'}`;
-          } else text = `**${n} tile ${n === 1 ? 'swap' : 'swaps'} from ready** · what's this?`;
+          } else text = `**${n} tile ${n === 1 ? 'swap' : 'swaps'} from ready** · read my hand ›`;
         }
       } catch { text = ''; }
       meterCache = { key, n, text };
     }
     if (!meterCache.text) return null;
-    const el = h('button.meter', { type: 'button', title: 'How close am I?', onclick: () => modal(meiSays('**How close am I?** A “tile swap” is one turn where you draw a tile that helps and throw out one that doesn\'t. The number tells you how many good swaps you still need before you are **ready**: one tile away from winning. The lights fill up as you get close, and when all four are lit I show you exactly which tiles would win. Keep your hand flexible and the swaps come quickly!', { pose: 'explain' }), { title: 'How close am I?' }) });
+    const el = h('button.meter', { type: 'button', title: 'How close am I?', 'data-ui': 'readHand', onclick: () => {
+      const lines = readHand(kinds, melds);
+      speak(`Here is how I read your hand. ${lines.join(' ')}`);
+      modal(h('div', {}, meiSays('Here is how I read your hand.', { pose: 'explain', size: 64, compact: true }),
+        h('ul.read-hand', {}, lines.map((l) => h('li', { html: richText(l, { tileSize: 22 }) }))),
+        h('p.small.muted', { style: { marginTop: '.8rem' } }, 'How close am I? A “tile swap” is one turn where you draw a tile that helps and throw out one that doesn\'t. The meter counts how many good swaps you still need before you are ready: one tile away from winning.')),
+      { title: 'Your hand, as Master Kong sees it' });
+    } });
     el.innerHTML = `<span class="pips" aria-hidden="true">${[3, 2, 1, 0].map((i) => `<i class="${meterCache.n <= i ? 'on' : ''}"></i>`).join('')}</span><span class="meter-text">${richText(meterCache.text, { tileSize: 18 })}</span>`;
     return el;
   }
@@ -513,13 +521,29 @@ function renderTable(main, ctx) {
     if (b) {
       const id = Number(b.dataset.id);
       const st = game.state;
-      if (st.phase !== 'turn' || st.turn !== HUMAN) { showMeaning(b.dataset.kind); return; }
+      if (st.phase !== 'turn' || st.turn !== HUMAN) { showTile(b.dataset.kind); return; }
       if (selectedId === id) { discard(id); return; }
       selectedId = id; ctx.sound.tap(); draw(); return;
     }
     const t = e.target.closest('.tile[data-kind]');
-    if (t && t.dataset.kind) showMeaning(t.dataset.kind);
+    if (t && t.dataset.kind) showTile(t.dataset.kind);
   });
+  /** A tile's meaning card, topped with how many copies you haven't seen yet (in walls and hidden hands). */
+  function showTile(kind) {
+    let extra = '';
+    if (!/^[fn]/.test(kind)) {
+      const v = game.view(HUMAN);
+      let seen = v.hand.filter((x) => x.kind === kind).length;
+      v.players.forEach((pl, q) => {
+        seen += pl.discards.filter((x) => x.kind === kind).length;
+        for (const m of pl.melds) if (q === HUMAN || !m.concealed) seen += m.kinds.filter((k) => k === kind).length;
+      });
+      const left = Math.max(0, 4 - seen);
+      extra = `<p class="tile-count">${left === 0 ? '<b>All four are accounted for.</b> Nobody can draw another one, so don\'t wait for it.'
+        : `<b>${left} of 4</b> ${left === 1 ? 'is' : 'are'} still unseen (in the wall or someone's hidden hand). ${left === 1 ? 'Waiting for it is a long shot.' : ''}`}</p>`;
+    }
+    showMeaning(kind, { extra });
+  }
 
   // ---- AI pump
   const delay = () => {
@@ -727,6 +751,7 @@ function renderTable(main, ctx) {
         h('button.btn', { type: 'button', onclick: (e) => { e.stopPropagation(); m.close(); document.dispatchEvent(new CustomEvent('music:toggle')); } }, '♪ Music & garden'),
         h('a.btn', { href: '#/scoring/reference', onclick: () => m.close() }, 'Scoring hands'),
         h('a.btn', { href: '#/tiles', onclick: () => m.close() }, 'Tile gallery'),
+        h('a.btn', { href: '#/learn/words', onclick: () => m.close() }, 'Words to know'),
         h('button.btn.btn-primary', { type: 'button', onclick: () => { m.close(); if (confirm('Abandon this game and set up a new one?')) { session = null; clearSavedGame(); ctx.navigate('#/play'); } } }, 'New game…'))),
     { title: 'Table options' });
   }

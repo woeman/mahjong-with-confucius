@@ -29,9 +29,9 @@ export function meaningHTML(kind) {
 ${parts ? `<div class="char-parts">${parts}</div>` : ''}`;
 }
 
-export function showMeaning(kind) {
+export function showMeaning(kind, { extra = '' } = {}) {
   const d = describe(kind);
-  return modal(meaningHTML(kind), { title: `${esc(d.name)} <span class="zh" style="color:var(--cinnabar)">${esc(d.zh)}</span>` });
+  return modal(extra + meaningHTML(kind), { title: `${esc(d.name)} <span class="zh" style="color:var(--cinnabar)">${esc(d.zh)}</span>` });
 }
 
 /** Make every .tile[data-kind] inside root open its meaning card when tapped (unless handled). */
