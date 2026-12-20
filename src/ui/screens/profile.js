@@ -20,7 +20,7 @@ export async function render(main, _p, ctx) {
     const done = lessons.filter((l) => p.lessons[l.id]?.done).length;
     const st = p.stats || {};
     const pl = st.placements || [0, 0, 0, 0];
-    const nameIn = h('input', { type: 'text', value: p.name, maxlength: 24, 'aria-label': 'Your name' });
+    const nameIn = h('input', { type: 'text', value: p.name === 'Player' ? '' : p.name, placeholder: 'Type your name', maxlength: 24, 'aria-label': 'Your name' });
     nameIn.addEventListener('change', () => { ctx.store.update((q) => { q.name = nameIn.value.trim() || 'Player'; return q; }); toast('Name saved'); });
 
     const ladder = h('div.ladder', { role: 'list', 'aria-label': 'Rank ladder' }, RANKS.map((x) => h('div.rung', {

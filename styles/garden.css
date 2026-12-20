@@ -64,6 +64,9 @@ html.garden-on .card::after, html.garden-on .menu-card::after, html.garden-on .m
   background: var(--cloud) center / contain no-repeat; transform: rotate(180deg); opacity: .95; border: 0;
 }
 html.garden-on .menu-card, html.garden-on .modal { position: relative; }
+/* dialogs are for reading: solid silk, so the busy table doesn't show through the words */
+html.garden-on .modal { --modal-bg: #fcf6e8; background-color: var(--modal-bg); }
+html.garden-on .modal::after { z-index: 3; }
 html.garden-on .card.lattice::before { display: none; }
 html.garden-on .card.lattice::after { width: 34px; height: 34px; border: 0; }
 
