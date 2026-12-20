@@ -23,6 +23,7 @@ import * as garden from '../garden.js';
 import { saveGame, loadSavedGame, clearSavedGame, replaySavedGame } from '../saved-game.js';
 
 const HUMAN = 0;
+const humanName = (n) => (n && n !== 'Player' ? n : 'You'); // the profile's default name reads oddly at the table
 // The three opponents are philosophers from the "three teachings" (三教) of Chinese tradition.
 // `model` is their 3D figure in assets/models (and portrait in assets/portraits).
 const OPPONENTS = [
@@ -88,7 +89,7 @@ async function newGame(cfg, ctx) {
   const engine = await loadEngine();
   const ai = await loadAI();
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  const players = [{ name: ctx.store.load().name || 'You', kind: 'human' },
+  const players = [{ name: humanName(ctx.store.load().name), kind: 'human' },
     ...OPPONENTS.map((o) => ({ name: o.name, kind: 'ai' }))];
   const game = engine.createGame({ rules: engine.HK_RULES, seed, players, options: { minFaan: cfg.minFaan, length: cfg.length } });
   const bots = [null, ...cfg.diffs.map((d, i) => ai.createAI(d, { seed: seed + i + 1 }))];
@@ -136,7 +137,7 @@ async function newGuidedGame(scriptId, lessonId, ctx) {
   const script = learn?.SCRIPTS?.[scriptId];
   if (!script) throw new Error(`Unknown guided game “${scriptId}”`);
   const wall = script.wallOrder ? script.wallOrder() : learn.engineWallOrder ? learn.engineWallOrder() : null;
-  const players = script.players.map((p, i) => ({ name: i === 0 ? (ctx.store.load().name || 'You') : p.name, kind: p.kind }));
+  const players = script.players.map((p, i) => ({ name: i === 0 ? humanName(ctx.store.load().name) : p.name, kind: p.kind }));
   const game = engine.createGame({ rules: engine.HK_RULES, seed: 1, players, options: { ...script.options, presetWall: wall } });
   const g = { script, lessonId, mi: 0, queue: [], current: null, waiting: null, done: false };
   const isClaim = (t) => ['pung', 'chow', 'kong', 'pass', 'win'].includes(t);
@@ -838,7 +839,7 @@ function renderTable(main, ctx) {
           const parts = [
             h('p.center.small.muted', {}, r.score?.decompositionText ? `Split: ${r.score.decompositionText}` : ''),
             r.score ? billEl(r.score.items, r.score.faan) : null,
-            r.score ? h('p.small', { html: richText(`${r.score.faan} faan = **${r.score.basePoints} points**. ${r.selfDrawn ? 'Self-drawn, so each other player pays.' : `${players[r.from].name} discarded the winning tile and pays.`}`) }) : null];
+            r.score ? h('p.small', { html: richText(`${r.score.faan} faan = **${r.score.basePoints} points**. ${r.selfDrawn ? 'Self-drawn, so each other player pays.' : (r.from === HUMAN ? 'You discarded the winning tile and pay.' : `${players[r.from].name} discarded the winning tile and pays.`)}`) }) : null];
           if (w === HUMAN) return h('div', {}, ...parts);
           return h('details.he-more', {}, h('summary', {}, 'How the score was worked out'), ...parts);
         })());
@@ -850,10 +851,10 @@ function renderTable(main, ctx) {
     if (!G) speak([handSummary(r, players), ...reviewTexts(r)].join(' '));
     S.decisions = 0;
     body.append(h('table.history', {}, h('tbody', {}, players.map((pl, q) => h('tr', {},
-      h('td', { html: `<span class="zh">${WIND_ZH[game.view(q).seatWind]}</span> ${esc(pl.name)}${q === HUMAN ? ' (you)' : ''}` }),
+      h('td', { html: `<span class="zh">${WIND_ZH[game.view(q).seatWind]}</span> ${esc(pl.name)}${q === HUMAN && pl.name !== 'You' ? ' (you)' : ''}` }),
       h('td.d', { class: r.deltas[q] > 0 ? 'up' : r.deltas[q] < 0 ? 'down' : '' }, r.deltas[q] > 0 ? `+${r.deltas[q]}` : String(r.deltas[q])),
       h('td', {}, String(r.scores[q])))))));
-    if (r.next) body.append(h('p.small.muted', {}, r.next.gameOver ? 'That was the last hand.' : r.next.dealerStays ? 'The dealer stays East for the next hand.' : `Next hand: ${players[r.next.dealer].name} becomes dealer (East).`));
+    if (r.next) body.append(h('p.small.muted', {}, r.next.gameOver ? 'That was the last hand.' : r.next.dealerStays ? 'The dealer stays East for the next hand.' : (r.next.dealer === HUMAN ? 'Next hand: you become dealer (East).' : `Next hand: ${players[r.next.dealer].name} becomes dealer (East).`)));
     // everyone's tiles
     body.append(h('details', {}, h('summary', { style: { cursor: 'pointer', fontWeight: 650, margin: '.4rem 0' } }, 'See everyone\'s tiles'),
       ...players.map((pl, q) => h('div', { style: { margin: '.4rem 0' } }, h('div.small', { style: { fontWeight: 700 } }, pl.name),
@@ -916,7 +917,7 @@ function renderTable(main, ctx) {
     const body = h('div', {},
       meiSays(placement === 1 ? 'First place! I knew you had it in you. 恭喜!' : placement === 2 ? 'Second place — a very good game!' : placement === 3 ? 'Third place. Every game teaches you something new.' : 'Fourth this time — but you learned a lot. Shall we play again?', { pose: placement <= 2 ? 'cheer' : 'tea', size: 84, compact: true }),
       h('table.history', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Place'), h('th', {}, 'Player'), h('th', {}, 'Score'))),
-        h('tbody', {}, ranking.map((q, i) => h('tr', { style: q === HUMAN ? { fontWeight: 750 } : {} }, h('td', {}, ['1st', '2nd', '3rd', '4th'][i]), h('td', {}, `${st.players[q].name}${q === HUMAN ? ' (you)' : ''}`), h('td', {}, String(st.scores[q])))))),
+        h('tbody', {}, ranking.map((q, i) => h('tr', { style: q === HUMAN ? { fontWeight: 750 } : {} }, h('td', {}, ['1st', '2nd', '3rd', '4th'][i]), h('td', {}, `${st.players[q].name}${q === HUMAN && st.players[q].name !== 'You' ? ' (you)' : ''}`), h('td', {}, String(st.scores[q])))))),
       rankBox);
     if (!S.trainingUsed) { const lu = levelUpEl(); if (lu) body.append(lu); }
     if (!G) {

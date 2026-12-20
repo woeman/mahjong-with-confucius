@@ -223,7 +223,11 @@ button.tile:hover svg { filter: drop-shadow(0 3px 4px rgba(40,25,10,.35)); }
 .modal.wide { width: min(860px, 100%); }
 .modal-back.in .modal { transform: none; }
 .modal-title { font-size: 1.35rem; display: flex; gap: .6rem; align-items: center; }
-.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1rem;
+  /* stays in view at the foot of a long dialog, so "Next hand ›" never hides below the fold */
+  position: sticky; bottom: -1rem; z-index: 2; background: var(--modal-bg, var(--paper));
+  margin: 1rem -1.3rem -1rem; padding: .7rem 1.3rem 1rem; border-top: 1px solid var(--paper-edge); }
+.modal-actions:empty { display: none; }
 #toasts { position: fixed; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 120; display: grid; gap: .5rem; width: min(92vw, 520px); pointer-events: none; }
 .toast { background: var(--rosewood-deep); color: #f8ecd4; border: 1px solid var(--gold); border-radius: 12px; padding: .7rem 1rem; box-shadow: var(--shadow-lg); font-weight: 600; text-align: center; transition: opacity .35s, transform .35s; }
 .toast.good { background: var(--jade-deep); } .toast.bad { background: var(--cinnabar-deep); }

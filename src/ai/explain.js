@@ -8,6 +8,8 @@ import { generalUkeire, handValue, tenpaiInfo, suitIdx, rankIdx, SUIT_LETTERS, t
 const SUIT_NAMES = { m: 'Characters', p: 'Dots', s: 'Bamboo' };
 const WIND_WORD = ['East', 'South', 'West', 'North'];
 export const nm = (k) => describe(k).name;
+/** Plural tile name: "Red Dragons", but "5 Dots", "3 Bamboo" and "1 Characters" stay as they are. */
+const nms = (k) => { const n = nm(k); return /(s|Bamboo)$/.test(n) ? n : `${n}s`; };
 
 const PRON = {
   you: { you: 'you', You: 'You', your: 'your', Your: 'Your', "you're": "you're", "You're": "You're", yourself: 'yourself', "you'd": "you'd", "You'd": "You'd", "you've": "you've" },
@@ -75,7 +77,7 @@ function partWords(ctx, part) {
     case 'allOneSuit': return 'All one suit (7)';
     case 'allPungs': return 'All pungs (3)';
     case 'pung': return `a ${nm(k)} pung (${ctx.value[KIND_INDEX[k]]})`;
-    case 'pair': return `{your} pair of ${nm(k)}s, if it becomes a pung`;
+    case 'pair': return `{your} pair of ${nms(k)}, if it becomes a pung`;
     case 'concealedHand': return 'a concealed hand (1)';
     case 'flowers': return ctx.bonus.length ? `{your} flowers (${part.faan})` : 'no flowers (1)';
     default: return null;
@@ -132,7 +134,7 @@ function threatName(ctx, q) {
 }
 
 const SAFE_WHY = {
-  genbutsu: (n) => `${n} threw one away earlier, so ${n.split(' ')[0]} is very unlikely to be waiting for it`,
+  genbutsu: (n) => `${n} threw one away earlier, so they are very unlikely to be waiting for it`,
   passed: (n) => `${n} just let one go by without winning on it`,
   allVisible: () => 'all the other copies are already on the table, so nobody can be waiting for it',
   lastHonour: () => '3 of them are already out, so almost nobody can still use it',
@@ -191,7 +193,7 @@ function tileWhy(ctx, c, i, hv, who) {
       else if (i < 31) s += ", and it's not {your} seat wind or the round wind";
       return fmt(`${s}.`, who);
     }
-    if (out >= 1 && plan !== 'pungs') return fmt(`{Your} ${name}s are unlikely to grow into a pung (${4 - ctx.visible[i] - c[i]} left unseen), so breaking them up costs little.`, who);
+    if (out >= 1 && plan !== 'pungs') return fmt(`{Your} ${nms(k)} are unlikely to grow into a pung (${4 - ctx.visible[i] - c[i]} left unseen), so breaking them up costs little.`, who);
   }
   if (plan && (plan.startsWith('flush') || plan.startsWith('pure'))) {
     const s = SUIT_LETTERS.indexOf(plan[plan.length - 1]);
@@ -221,7 +223,7 @@ function claimReasons(view, top, ctx, who) {
     const verb = a.type === 'pung' ? 'Pung' : 'Kong';
     if (role.v) out.push(fmt(`${verb} the ${nm(k)}: a ${role.label} ${a.type} is worth ${role.v} faan, and {you} need ${ctx.minFaan} faan to win at this table.`, who));
     else if (a.type === 'kong') out.push(fmt(`Kong the ${nm(k)}: four of a kind counts as a set, and {you} get a bonus tile from the back of the wall.`, who));
-    else out.push(fmt(`Pung the ${nm(k)}: with {your} two ${nm(k)}s it makes a set of three.`, who));
+    else out.push(fmt(`Pung the ${nm(k)}: with {your} two ${nms(k)} it makes a set of three.`, who));
   } else if (a.type === 'chow') {
     const own = [...a.kinds]; own.splice(own.indexOf(k), 1);
     out.push(fmt(`Chow ${runName(a.kinds)}: the ${nm(k)} completes a run with {your} ${own.map((x) => x[1]).join(' and ')}.`, who));
@@ -297,7 +299,7 @@ function easyReasons(view, top, ctx, who) {
     if (KIND_INDEX[k] >= 27 && ctx.counts[KIND_INDEX[k]] === 1) return [fmt(`{You} had only one ${nm(k)}, and a lone honour tile can't make a run.`, who)];
     return [fmt(`The ${nm(k)} didn't seem to fit with {your} other tiles.`, who)];
   }
-  if (a.type === 'pung') return [fmt(`{You} had two ${nm(view.claim.tile.kind)}s, so {you} took the third to make a set.`, who)];
+  if (a.type === 'pung') return [fmt(`{You} had two ${nms(view.claim.tile.kind)}, so {you} took the third to make a set.`, who)];
   if (a.type === 'chow') return [fmt(`The ${nm(view.claim.tile.kind)} completed a run of three.`, who)];
   if (a.type === 'kong') return [fmt('Four of a kind makes a kong, with a bonus tile from the wall.', who)];
   if (a.type === 'pass') return [fmt('{You} decided the tile wasn\'t worth claiming.', who)];
