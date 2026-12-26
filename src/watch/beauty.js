@@ -129,7 +129,7 @@ export function beautify(S, { quality }) {
   const fc = document.createElement('canvas'); fc.width = fc.height = 1024; const g = fc.getContext('2d'); g.fillStyle = '#5a3320'; g.fillRect(0, 0, 1024, 1024);
   for (let y = 0; y < 16; y++) for (let k = -1; k < 4; k++) { const x = k * 340 + (y % 3) * 118; g.fillStyle = `hsl(${17 + R() * 8},${40 + R() * 12}%,${19 + R() * 9}%)`; g.fillRect(x, y * 64, 338, 62); for (let j = 0; j < 26; j++) { g.fillStyle = `rgba(${R() > 0.5 ? '255,205,150' : '10,4,0'},${0.02 + R() * 0.05})`; g.fillRect(x + R() * 200, y * 64 + R() * 60, 60 + R() * 130, 1 + R() * 1.5); } }
   const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.anisotropy = 8;
-  S.floor.material = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.55, color: 0xa89a90 });
+  S.floor.material = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.55, color: 0x8e8178 });
 
   // ---- a win: gold leaf and red petals drift down round the table
   const pn = 130, conf = new THREE.InstancedMesh(new THREE.CircleGeometry(0.011, 7).scale(1, 0.62, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.35, metalness: 0.35, emissive: 0x30100a }), pn), cs = []; conf.frustumCulled = false; conf.visible = false; scene.add(conf);

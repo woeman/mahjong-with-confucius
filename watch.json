@@ -1,0 +1,89 @@
+{
+ "game": "mahjong-with-confucius",
+ "styles": [
+  {
+   "id": "lake",
+   "title": "Four sages, five hands",
+   "seconds": 524,
+   "chapters": [
+    {
+     "title": "Spring morning",
+     "seconds": 112
+    },
+    {
+     "title": "Summer rain",
+     "seconds": 119
+    },
+    {
+     "title": "Fireflies",
+     "seconds": 101
+    },
+    {
+     "title": "Golden autumn",
+     "seconds": 106
+    },
+    {
+     "title": "First snow",
+     "seconds": 86
+    }
+   ]
+  },
+  {
+   "id": "big",
+   "title": "Two great hands",
+   "seconds": 180,
+   "chapters": [
+    {
+     "title": "All one suit",
+     "seconds": 90
+    },
+    {
+     "title": "Thirteen orphans",
+     "seconds": 90
+    }
+   ]
+  },
+  {
+   "id": "quick",
+   "title": "Quick hands",
+   "seconds": 104,
+   "chapters": [
+    {
+     "title": "One suit",
+     "seconds": 31
+    },
+    {
+     "title": "Lucky fourth",
+     "seconds": 38
+    },
+    {
+     "title": "Nine faan",
+     "seconds": 35
+    }
+   ]
+  },
+  {
+   "id": "garden",
+   "title": "The garden",
+   "seconds": 159,
+   "chapters": [
+    {
+     "title": "Spring",
+     "seconds": 38
+    },
+    {
+     "title": "Summer",
+     "seconds": 45
+    },
+    {
+     "title": "Autumn",
+     "seconds": 38
+    },
+    {
+     "title": "Winter",
+     "seconds": 38
+    }
+   ]
+  }
+ ]
+}

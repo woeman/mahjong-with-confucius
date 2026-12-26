@@ -2,7 +2,6 @@
 // Everything here is separate from the app: no profile, no saved game, no settings are read or written.
 import { STYLES } from './programme.js';
 
-const q = new URLSearchParams(location.search);
 await new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('./watch-kit.js', import.meta.url).href; s.dataset.game = 'mahjong-with-confucius'; s.onload = ok; s.onerror = no; document.head.append(s); });
 const K = window.WatchKit;
 
@@ -23,7 +22,7 @@ body.watching::before{display:none!important}
 .w-cap.on{opacity:1;transform:none}
 .w-cap.top{bottom:auto;top:6vh}
 .w-cap .zh{display:block;font:700 clamp(21px,2.6vw,50px)/1.3 "MJ Serif TC","Noto Serif TC","Songti TC",serif;letter-spacing:.14em;margin:0 0 .18em}
-.w-cap .en{display:block;font:italic 400 clamp(15px,1.45vw,28px)/1.38 Georgia,"Times New Roman",serif}
+.w-cap .en{display:block;font:italic 400 clamp(15px,1.6vw,31px)/1.38 Georgia,"Times New Roman",serif}
 .w-cap .src{display:block;margin-top:.45em;font:500 clamp(11px,.86vw,16px)/1.3 Georgia,serif;letter-spacing:.08em;opacity:.82}
 .w-cap.score .en{font-style:normal}
 .w-call{position:fixed;z-index:99989;pointer-events:none;transform:translate(-50%,-50%);display:grid;justify-items:center;color:#ffe9b4;text-shadow:0 0 2px #5a0f08,0 2px 10px rgba(70,8,4,.95),0 0 44px rgba(190,40,20,.75);animation:wcall 1.7s cubic-bezier(.16,.9,.24,1) both}
@@ -48,7 +47,7 @@ if (!K.tv) {
 const id = pickStyle(), style = STYLES[id];
 try {
   shell();
-  await style.run({ K, id, style, chapter: K.chapter != null && style.chapters[K.chapter] ? K.chapter : null, scout: q.get('scout') });
+  await style.run({ K, id, style, chapter: K.chapter != null && style.chapters[K.chapter] ? K.chapter : null });
   if (!K.done) K.ended();
 } catch (e) { console.error(e); K.failed(e?.message || e); }
 

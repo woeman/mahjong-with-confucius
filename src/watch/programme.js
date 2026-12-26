@@ -38,9 +38,10 @@ function director(S, hand) {
     turn: (p, n) => {
       if (n === 1) return go('seat', T.seat(), 2.2);
       const t = S.time - since;
-      if (cur === 'seat' && t > 8.5 && p === 1) { // off my turn: look somewhere else for a round
-        const k = kind++ % 5; used = n;
-        if (k === 0) go('sage', T.sage(1)); else if (k === 1) go('high', T.high({ a: 0.35 }), 2); else if (k === 2) go('sage', T.sage(2, { off: 0.3 })); else if (k === 3) go('low', T.low({ a: 0.7 }), 2); else go('sage', T.sage(3, { off: -0.42 }));
+      if (cur === 'seat' && t > 7 && p === 1) { // off my turn: look somewhere else for a round
+        const k = kind++ % 7; used = n;
+        if (k === 0) go('sage', T.sage(1)); else if (k === 1) go('high', T.high({ a: 0.35 }), 2); else if (k === 2) go('sage', T.sage(2, { off: 0.3 }));
+        else if (k === 3) go('low', T.low({ a: 0.7 }), 2); else if (k === 4) go('sage', T.sage(3, { off: -0.42 })); else if (k === 5) go('room', T.room({ a: 0.42, turn: 0.05, r: 1.95, h: 1.22, fov: 38 }), 2.4); else go('low', T.low({ a: -0.75, turn: 0.03, r: 0.74, h: 0.24 }), 2.2);
       } else if (cur !== 'seat' && p === 0 && t > 2.5) go('seat', T.seat({ side: [0.13, -0.13, 0][kind % 3], push: 0.8 }), 1.6);
     },
     claim: (p) => { if (p && cur === 'seat' && S.time - since > 4) go('sage', T.sage(p, { off: p === 3 ? -0.42 : 0.42 }), 1.1); },
@@ -52,7 +53,6 @@ function director(S, hand) {
 
 async function runChapters(cx, make) {
   const { K, style } = cx, S = await open3d(cx); window.__stage = S;
-  if (cx.scout) { const [hour, weather, season] = cx.scout.split(','); S.sky({ hour: +hour, weather, season, settled: weather === 'snow' ? 1 : 0 }); S.shot(S.rig.table.room()); K.ready(cx.id, 0); await S.wait(9e9); }
   const list = cx.chapter != null ? [cx.chapter] : style.chapters.map((_, i) => i);
   const parts = make(S); let first = true;
   for (const i of list) {
@@ -91,7 +91,7 @@ async function sitting(S, K, { sky, before = [], hand, wash = 0, after = [] }) {
 const LAKE = (S, K) => { const { orbit, move } = S.rig.garden; return [
   () => sitting(S, K, { sky: { hour: 6.7, weather: 'mist', season: 'spring', drift: 0.012 }, wash: 5,
     before: [[move([13, 1.0, 10], [10, 1.35, 8.2], [-1, 2.3, 0], [0, 2.0, 0], 10), 9], [move([-9.6, 0.42, 10.6], [-7.6, 0.75, 9.2], [0.4, 2.0, 0], [0.2, 1.8, 0], 10, 36), 9, { quote: 'Daodejing 64' }]],
-    hand: { seed: 22155 }, after: [[orbit(0.35, 0.03, 9.5, 1.5, 1.7, 40), 5]] }),
+    hand: { seed: 22155 }, after: [[move([-7.2, 0.8, 8.8], [-8.6, 0.6, 10], [0.2, 1.8, 0], [0.3, 1.95, 0], 8, 38), 5.5]] }),
   () => sitting(S, K, { sky: { hour: 14.5, weather: 'rain', season: 'summer' },
     before: [[move([7.4, 1.1, 7.4], [6.2, 1.5, 6.6], [0, 1.8, 0], [0, 1.6, 0], 10, 42), 9], [move([-13.4, 1.5, -8.6], [-11.6, 1.9, -8.4], [0, 1.5, 0], [0.4, 1.5, 0], 10), 8]],
     hand: { seed: 2534 }, after: [[move([-6.4, 0.7, 6.6], [-6.9, 0.9, 7.4], [1.5, 1.7, -1], [1.0, 1.7, -1], 9, 44), 5]] }),
@@ -100,8 +100,8 @@ const LAKE = (S, K) => { const { orbit, move } = S.rig.garden; return [
     hand: { seed: 2757 }, after: [[orbit(2.5, 0.03, 9, 0.8, 2.1, 42), 5]] }),
   () => sitting(S, K, { sky: { hour: 17.1, weather: 'clear', season: 'autumn', drift: 0.008 },
     before: [[move([-5.4, 0.7, 13.2], [-3.4, 0.95, 11.6], [1.2, 2.3, 0], [0.8, 2.1, 0], 11, 35), 9.5], [move([17, 9.4, 15], [13.6, 7.4, 13], [0, 0.6, 0], [0, 0.9, 0], 10, 34), 8]],
-    hand: { seed: 20499 }, after: [[orbit(-0.55, 0.03, 10.5, 1.0, 2.0, 38), 5]] }),
-  () => sitting(S, K, { sky: { hour: 19.7, weather: 'snow', season: 'winter', settled: 1 },
+    hand: { seed: 20499 }, after: [[move([-3.2, 1.0, 11.4], [-4.3, 1.5, 13], [0.7, 2.1, 0], [0.9, 2.2, 0], 8, 36), 5.5]] }),
+  () => sitting(S, K, { sky: { hour: 19.35, weather: 'snow', season: 'winter', settled: 1 },
     before: [[move([1.4, 0.8, -12.8], [0.4, 1.1, -11], [0, 2.7, 0], [0, 2.4, 0], 11), 10, { quote: 'Analects 9.28' }]],
     hand: { seed: 3156 }, after: [[orbit(0.72, 0.022, 14, 4.6, 1.2, 36, { rise: 0.12, inward: -0.12 }), 11]] }),
 ]; };
@@ -124,8 +124,8 @@ const QUICK = (S, K) => { const back = (sky, seed, pace) => async () => { S.sky(
   return [back({ hour: 17.3, weather: 'clear', season: 'autumn' }, 21205, 0.9), back({ hour: 20.2, weather: 'snow', season: 'winter', settled: 1 }, 20884, 0.85), back({ hour: 7.2, weather: 'clear', season: 'spring' }, 3006, 0.85)]; };
 
 export const STYLES = {
-  lake: { title: 'Four sages, five hands', chapters: ['Spring morning', 'Summer rain', 'Fireflies', 'Golden autumn', 'First snow'].map((title) => ({ title, seconds: 100 })), run: (cx) => runChapters(cx, (S) => LAKE(S, cx.K)) },
-  big: { title: 'Two great hands', chapters: ['All one suit', 'Thirteen orphans'].map((title) => ({ title, seconds: 80 })), run: (cx) => runChapters(cx, (S) => BIG(S, cx.K)) },
-  quick: { title: 'Quick hands', chapters: ['One suit', 'Lucky fourth', 'Nine faan'].map((title) => ({ title, seconds: 45 })), run: (cx) => runChapters(cx, (S) => QUICK(S, cx.K)) },
-  garden: { title: 'The garden', chapters: ['Spring', 'Summer', 'Autumn', 'Winter'].map((title) => ({ title, seconds: 36 })), run: (cx) => runChapters(cx, (S) => GARDEN(S, cx.K)) },
+  lake: { title: 'Four sages, five hands', chapters: [['Spring morning', 112], ['Summer rain', 119], ['Fireflies', 101], ['Golden autumn', 106], ['First snow', 86]].map(([title, seconds]) => ({ title, seconds })), run: (cx) => runChapters(cx, (S) => LAKE(S, cx.K)) },
+  big: { title: 'Two great hands', chapters: [['All one suit', 90], ['Thirteen orphans', 90]].map(([title, seconds]) => ({ title, seconds })), run: (cx) => runChapters(cx, (S) => BIG(S, cx.K)) },
+  quick: { title: 'Quick hands', chapters: [['One suit', 31], ['Lucky fourth', 38], ['Nine faan', 35]].map(([title, seconds]) => ({ title, seconds })), run: (cx) => runChapters(cx, (S) => QUICK(S, cx.K)) },
+  garden: { title: 'The garden', chapters: [['Spring', 38], ['Summer', 45], ['Autumn', 38], ['Winter', 38]].map(([title, seconds]) => ({ title, seconds })), run: (cx) => runChapters(cx, (S) => GARDEN(S, cx.K)) },
 };

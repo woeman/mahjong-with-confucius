@@ -12,6 +12,8 @@ Plain web app (no build step, no dependencies), works on phones and desktops, of
   GitHub Pages (create a repo, upload the folder, Settings → Pages → deploy from main). Then open the address on the
   phone and choose "Add to Home Screen" (iPhone: Share → Add to Home Screen; Android: menu → Install app).
 - **One-file version:** `node assets/build-single.cjs` writes `dist/mahjong.html` with everything inlined (no offline install).
+- **Watch it play itself:** add `?watch=1` to the address (`&style=lake`, `big`, `quick` or `garden`; `&chapter=0` for one part).
+  Real hands, played by the game's own AI. It never touches your profile, rank or saved game. Code in `src/watch/`; lengths in `watch.json`.
 - Tests: `node --test` (Node 22). 108 test groups covering rules, scoring, lessons, AI, saved games and rank, all passing.
 
 ## New: family table, everyone on their own phone (18 December 2026)
