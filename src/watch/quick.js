@@ -38,11 +38,11 @@ const CSS = `
 .w-play .claim-panel{position:fixed!important;left:50%;top:auto!important;bottom:26vh!important;transform:translateX(-50%);width:auto!important;min-width:30vw;z-index:20;font-size:1.05vw;border-radius:1.4vw}
 .w-play .claim-panel .press{scale:.94;filter:brightness(1.18);transition:.15s}
 .w-play .call-flash{z-index:30}
-.modal-back{background:rgba(12,8,4,.34)!important}.modal-back .modal{font-size:1.12vw;width:min(56vw,1100px)!important;max-width:none!important;max-height:86vh!important;overflow:hidden!important}
+.modal-back{background:rgba(12,8,4,.34)!important}.modal-back .modal{font-size:1.12vw;width:min(56vw,1100px)!important;max-width:none!important;max-height:92vh!important;overflow:hidden!important}
 .modal-back .modal-title{font-size:2.3vw!important}
 .modal-back .modal-actions,.modal-back .he-review,.modal-back .retry-note,.modal-back details,.modal-back .history,.modal-back .he-summary,.modal-back .small.muted,.modal-back .bubble,.modal-back .hand-end>.mei-says{display:none!important}
 .modal-back .he-hand .tile svg{width:3.05vw;height:auto}
-.modal-back .bill .ex{display:none!important}.modal-back .bill td{font-size:1.45em;padding:.35em .2em}
+.modal-back .bill .ex{display:none!important}.modal-back .bill td{font-size:1.22em;padding:.28em .2em}
 @media (max-aspect-ratio:1/1){
 .w-play .hand-row{gap:.8vw}.w-play .hand-tile svg{width:12.3vw}.w-play .me{bottom:2.5vh}
 .w-play .me-info{left:3vw;bottom:21.5vh;max-width:94vw}.w-play .me-info .tile svg{width:5.4vw}.w-play .me-info .tile.claimed svg{width:7.2vw}

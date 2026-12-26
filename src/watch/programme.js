@@ -114,13 +114,13 @@ const BIG = (S, K) => { const { move } = S.rig.garden; return [
 const GARDEN = (S, K) => { const { orbit, move } = S.rig.garden, { room, sage } = S.rig.table;
   const quiet = (sky, list) => async () => { S.sky(sky); S.tiles.show(true); S.tiles.park(); let n = 0; S.tick = () => { if (S.time > n) { const f = S.figs[Math.floor(Math.random() * 4)]; if (n && f.kind === 'idle') f.play(Math.random() < 0.7 ? 'talk' : 'bow'); n = S.time + 5 + Math.random() * 4; } }; await views(S, K, list); S.tick = null; };
   return [
-    quiet({ hour: 6.3, weather: 'mist', season: 'spring', drift: 0.03 }, [[move([13, 1.0, 10], [9.4, 1.5, 7.8], [-1, 2.3, 0], [0, 1.9, 0], 13), 12], [room({ a: -0.6, turn: 0.035 }), 10], [move([-8.6, 0.4, 9.6], [-6.4, 0.8, 7.6], [0.4, 2.0, 0], [0.2, 1.7, 0], 14, 40), 13, { quote: 'Zhuangzi, Discussion on Making All Things Equal' }]]),
+    quiet({ hour: 6.3, weather: 'mist', season: 'spring', drift: 0.03 }, [[move([13, 1.0, 10], [9.4, 1.5, 7.8], [-1, 2.3, 0], [0, 1.9, 0], 13), 12], [room({ a: -0.6, turn: 0.035 }), 10], [move([-8.6, 0.4, 9.6], [-7.5, 0.62, 8.5], [0.4, 2.0, 0], [0.2, 1.75, 0], 14, 40), 13, { quote: 'Zhuangzi, Discussion on Making All Things Equal' }]]),
     quiet({ hour: 15, weather: 'rain', season: 'summer' }, [[move([-13.4, 1.4, -8.6], [-10.8, 1.9, -7.8], [0, 1.5, 0], [0.4, 1.5, 0], 13), 12, { quote: 'Daodejing 8' }], [move([-12.9, 0.7, -8.4], [-12.0, 0.95, -8.0], [-9.6, 0.95, -5.0], [-8.4, 1.05, -4.4], 11, 34), 9], [room({ a: 2.4, turn: -0.035 }), 9], [move([7.8, 1.0, 7.8], [5.8, 1.5, 6.2], [0, 1.8, 0], [0, 1.6, 0], 12, 42), 11]]),
     quiet({ hour: 16.7, weather: 'clear', season: 'autumn', drift: 0.05 }, [[move([17, 9.4, 15], [12.2, 6.2, 11.4], [0, 0.6, 0], [0, 1.0, 0], 13, 34), 12], [move([-5.6, 0.7, 13.4], [-2.6, 1.0, 10.6], [1.2, 2.3, 0], [0.6, 2.0, 0], 14, 35), 13, { quote: 'Analects 6.23' }], [room({ a: 0.5, turn: 0.03 }), 10]]),
-    quiet({ hour: 20.2, weather: 'snow', season: 'winter', settled: 1 }, [[move([1.8, 0.8, -13.2], [0.2, 1.1, -10.6], [0, 2.7, 0], [0, 2.3, 0], 14), 13, { quote: 'Diamond Sutra' }], [room({ a: 3.6, turn: 0.03 }), 10], [orbit(0.72, 0.03, 11, 3.2, 1.2, 36, { rise: 0.2, inward: -0.22 }), 13]]),
+    quiet({ hour: 19.4, weather: 'snow', season: 'winter', settled: 1 }, [[move([1.8, 0.8, -13.2], [0.2, 1.1, -10.6], [0, 2.7, 0], [0, 2.3, 0], 14), 13, { quote: 'Diamond Sutra' }], [room({ a: 3.6, turn: 0.03 }), 10], [orbit(0.72, 0.03, 11, 3.2, 1.2, 36, { rise: 0.2, inward: -0.22 }), 13]]),
   ]; };
 
-const QUICK = (S, K) => { const back = (sky, seed, pace) => async () => { S.sky(sky); S.tiles.show(false); S.alone = true; S.shot(S.rig.table.behind(), 0); await S.wait(1.2); await quickHand(S, K, { seed, pace }); };
+const QUICK = (S, K) => { const back = (sky, seed, pace) => async () => { S.sky(sky); S.tiles.show(true); S.tiles.park(); S.alone = true; S.shot(S.rig.table.behind(), 0); await S.wait(1.2); await quickHand(S, K, { seed, pace }); };
   return [back({ hour: 17.3, weather: 'clear', season: 'autumn' }, 21205, 0.9), back({ hour: 20.2, weather: 'snow', season: 'winter', settled: 1 }, 20884, 0.85), back({ hour: 7.2, weather: 'clear', season: 'spring' }, 3006, 0.85)]; };
 
 export const STYLES = {

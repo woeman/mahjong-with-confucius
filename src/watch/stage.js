@@ -54,6 +54,7 @@ export async function createStage(canvas, { quality, K }) {
   lamp.position.set(-0.55, FLOOR + 2.25, 0.75); lamp.target.position.set(0, TABLE_H, 0); scene.add(lamp, lamp.target);
   lamp.castShadow = true; lamp.shadow.mapSize.setScalar(lowQ ? 1024 : 2048); lamp.shadow.camera.near = 0.6; lamp.shadow.camera.far = 3.4; lamp.shadow.bias = -0.0006; lamp.shadow.normalBias = 0.004; lamp.shadow.radius = 5;
   const bounce = new THREE.PointLight(0xffd9ac, 0.8, 3.2, 1.4); bounce.position.set(0, TABLE_H + 0.5, 0.05); scene.add(bounce); // light thrown back up off the table onto the faces
+  const eye = new THREE.PointLight(0xffe6cc, 0, 3.4, 1.2); scene.add(eye); // a little light from the camera's side, so nobody is a silhouette
   for (const f of figs) f.root.traverse((o) => { if (o.isMesh && !o.material.transparent) { o.castShadow = true; o.receiveShadow = true; } });
   const floor = new THREE.Mesh(new THREE.CircleGeometry(3.0, 6), new THREE.MeshStandardMaterial({ color: 0x5a3320 }));
   floor.geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 2.2; }); floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR + 0.034; floor.receiveShadow = true; scene.add(floor);
@@ -156,7 +157,7 @@ export async function createStage(canvas, { quality, K }) {
     S.tick?.(dt, S.time);
     tiles.update(dt); arms(dt);
     let d = turnTo - turnNow; d = Math.atan2(Math.sin(d), Math.cos(d)); turnNow += d * (1 - Math.exp(-dt * 6)); disc.userData.hub.rotation.y = turnNow;
-    const n = atmo.state.night; lamp.intensity = (8.5 + n * 2.2) * S.lampGain; bounce.intensity = 0.75 + n * 0.25; lamp.color.setRGB(1, 0.88 - n * 0.08, 0.72 - n * 0.16);
+    const n = atmo.state.night; lamp.intensity = (8.5 + n * 2.2) * S.lampGain; bounce.intensity = 1.0 + n * 0.3; eye.position.copy(camera.position); eye.position.y += 0.35; eye.intensity = Math.hypot(eye.position.x, eye.position.z) < 3 ? 0.9 : 0; lamp.color.setRGB(1, 0.88 - n * 0.08, 0.72 - n * 0.16);
     if (P.pav.glow) P.pav.glow.intensity *= 0.45;
     view(); S.after?.(dt);
     look.daily(dt); camera.updateMatrixWorld(); look.mirror(A.float > 0.01 || S.mirror ? 1 : 3);

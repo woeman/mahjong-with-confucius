@@ -41,7 +41,8 @@ export function beautify(S, { quality }) {
     .replace(/float alpha = mix[\s\S]*?gl_FragColor = [^;]*;/, `
         vec4 rc = uMir * vec4(vWorld.x, 0.0, vWorld.z, 1.0); vec2 ru = rc.xy / rc.w;
         ru += -d * vec2(0.55, 1.1) * clamp(5.0 / max(vFogDepth, 1.0), 0.12, 1.0);
-        vec3 refl = texture2D(uRefl, clamp(ru, 0.003, 0.997)).rgb;
+        vec2 soft = vec2(0.0009, 0.0026) * clamp(14.0 / max(vFogDepth, 1.0), 0.6, 2.2); ru = clamp(ru, 0.006, 0.994);
+        vec3 refl = (texture2D(uRefl, ru).rgb * 2.0 + texture2D(uRefl, ru + soft).rgb + texture2D(uRefl, ru - soft).rgb + texture2D(uRefl, ru + vec2(soft.x, -soft.y)).rgb + texture2D(uRefl, ru + vec2(-soft.x, soft.y)).rgb) / 6.0;
         float ndv = max(dot(n, v), 0.0), F = 0.16 + 0.8 * pow(1.0 - ndv, 2.4);
         vec3 body = pow(mix(uDeep, uShallow, centre * 0.7), vec3(0.62)) * 0.8;
         body = mix(body, pow(uSkyCol, vec3(0.7)), 0.07);
@@ -75,10 +76,10 @@ export function beautify(S, { quality }) {
   // ---- smooth what was faceted: rocks, tree crowns, blossom
   const smooth = (g) => { const h = new THREE.BufferGeometry(); h.setAttribute('position', g.attributes.position.clone()); if (g.index) h.setIndex(g.index.clone()); const k = mergeVertices(h, 1e-3); k.computeVertexNormals(); return k; };
   // the rockery behind the waterfall is rebuilt from smooth boulders (its little shards are folded away first)
-  const fall = new THREE.Vector3(9.5, 0, -13.4); let stone = null;
-  scene.traverse((o) => { const hx = o.isMesh && !o.isInstancedMesh && o.material.color?.getHex?.(); if (hx !== 0x8f8a80 && hx !== 0x77736b) return; const a = o.geometry.attributes.position; if (hx === 0x77736b) stone = o.material;
-    for (let i = 0; i + 2 < a.count && !o.geometry.index; i += 3) if (Math.hypot(a.getX(i) - fall.x, a.getZ(i) - fall.z) < 3.7) for (let k = 0; k < 3; k++) a.setXYZ(i + k, 0, -9, 0);
-    if (o.geometry.index) { const ix = o.geometry.index, bad = new Set(); for (let i = 0; i < a.count; i++) if (Math.hypot(a.getX(i) - fall.x, a.getZ(i) - fall.z) < 3.7) bad.add(i); for (let i = 0; i < ix.count; i += 3) if (bad.has(ix.getX(i))) { ix.setX(i, 0); ix.setX(i + 1, 0); ix.setX(i + 2, 0); } } });
+  scene.updateMatrixWorld(true); const fall = new THREE.Vector3(9.5, 0, -13.4); let stone = null;
+  scene.traverse((o) => { const hx = o.isMesh && !o.isInstancedMesh && o.material.color?.getHex?.(); if (hx !== 0x8f8a80 && hx !== 0x77736b) return; const a = o.geometry.attributes.position, w = new THREE.Vector3(), near = (i) => { w.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); return Math.hypot(w.x - fall.x, w.z - fall.z) < 3.9; }; if (hx === 0x77736b) stone = o.material;
+    for (let i = 0; i + 2 < a.count && !o.geometry.index; i += 3) if (near(i)) for (let k = 0; k < 3; k++) a.setXYZ(i + k, 0, -9, 0);
+    if (o.geometry.index) { const ix = o.geometry.index, bad = new Set(); for (let i = 0; i < a.count; i++) if (near(i)) bad.add(i); for (let i = 0; i < ix.count; i += 3) if (bad.has(ix.getX(i))) { ix.setX(i, 0); ix.setX(i + 1, 0); ix.setX(i + 2, 0); } } });
   if (stone) { const G = new THREE.Group(); G.position.copy(fall); G.rotation.y = -0.6;
     [[0, 1.4, -0.7, 1.8, 2.2, 1.4], [-1.6, 0.9, -0.2, 1.3, 1.5, 1.2], [1.5, 1.0, -0.3, 1.2, 1.7, 1.1], [0.4, 3.1, -0.9, 1.3, 1.3, 1.1], [-0.9, 2.6, -0.8, 1.0, 1.2, 0.9], [-2.6, 0.4, 0.3, 0.8, 0.8, 0.8], [2.5, 0.4, 0.4, 0.7, 0.9, 0.8]].forEach(([x, y, z, sx, sy, sz], i) => {
       const g = new THREE.IcosahedronGeometry(1, 6), a = g.attributes.position, v = new THREE.Vector3(); for (let j = 0; j < a.count; j++) { v.fromBufferAttribute(a, j); v.multiplyScalar(1 + 0.2 * Math.sin(v.x * 3 + i * 2) * Math.sin(v.y * 2.5 + i) + 0.09 * Math.sin(v.z * 7 + v.y * 5 + i) + 0.05 * Math.sin(v.x * 13 + v.y * 11)); a.setXYZ(j, v.x, v.y, v.z); }
@@ -102,8 +103,9 @@ export function beautify(S, { quality }) {
   const roof = P.pav.roofMat; roof.color.setHex(0x55706c);
   detail(roof, `float ang = atan(vW.z, vW.x), sec = 1.0471975512, aa = mod(ang, sec) - sec * 0.5, rr = length(vW.xz), side = rr * sin(aa);
     float rib = 0.5 + 0.5 * cos(side * 34.0), row = fract(rr * cos(aa) * 5.5); diffuseColor.rgb *= 0.42 + rib * 0.72; diffuseColor.rgb *= 0.78 + 0.3 * smoothstep(0.0, 0.18, row); diffuseColor.rgb *= 0.85 + bn(vW * 6.0) * 0.3;`);
+  const haze = { value: 1 }; // in mist and rain the ridges fade with everything else
   // ---- mountains: pale and misty at the foot, deeper blue towards the ridges
-  for (const mm of P.mountains) { detail(mm, 'diffuseColor.rgb *= 0.86 + bn(vec3(vW.x * 0.12, vW.y * 0.5, vW.z * 0.12)) * 0.28;'); const pre = mm.onBeforeCompile; mm.onBeforeCompile = (sh, r) => { pre(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.46, 0.55, 0.72), smoothstep(-1.0, 26.0, vWd.y) * 0.95);'); }; mm.customProgramCacheKey = () => 'mtn'; }
+  for (const mm of P.mountains) { detail(mm, 'diffuseColor.rgb *= 0.86 + bn(vec3(vW.x * 0.12, vW.y * 0.5, vW.z * 0.12)) * 0.28;'); const pre = mm.onBeforeCompile; mm.onBeforeCompile = (sh, r) => { pre(sh, r); sh.uniforms.uHaze = haze; sh.fragmentShader = 'uniform float uHaze;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.46, 0.55, 0.72), smoothstep(-1.0, 26.0, vWd.y) * 0.95 * uHaze);'); }; mm.customProgramCacheKey = () => 'mtn'; }
   // ---- banks: mottled ground and thousands of grass blades
   detail(P.shore.material, `float a = bn(vW * 0.5) * 0.5 + bn(vW * 2.6) * 0.3 + bn(vW * 11.0) * 0.2; diffuseColor.rgb *= 0.55 + a * 0.95;`);
   const tuft = new THREE.BufferGeometry(), tp = [], tc = [];
@@ -125,6 +127,14 @@ export function beautify(S, { quality }) {
   }
   // ---- rain and snow stay outside the roof
   scene.traverse((o) => { const m = o.material; if (!(o.isPoints || o.isLineSegments) || !m?.uniforms?.uAmt) return; m.vertexShader = m.vertexShader.replace(/vA = smoothstep\(([^;]*);/, 'vA = smoothstep($1; { vec3 wo = (modelMatrix * vec4(p, 1.0)).xyz; if (length(wo.xz) < 3.35 && wo.y < 4.8) vA = 0.0; }'); m.needsUpdate = true; });
+  // ---- dragonflies and butterflies get real wings, hinged along the body
+  const wing = (kind, side) => { const sh = new THREE.Shape(); if (kind) { sh.moveTo(0.004, 0); sh.bezierCurveTo(0.012, 0.03, 0.05, 0.075, 0.062, 0.062); sh.bezierCurveTo(0.07, 0.045, 0.03, 0.02, 0, 0.012); sh.bezierCurveTo(-0.02, 0.05, -0.05, 0.058, -0.052, 0.04); sh.bezierCurveTo(-0.05, 0.02, -0.02, 0.004, -0.012, 0); } else for (const [x, l] of [[0.016, 0.095], [-0.004, 0.085]]) { sh.moveTo(x, 0); sh.bezierCurveTo(x + 0.012, l * 0.4, x + 0.014, l * 0.9, x + 0.004, l); sh.bezierCurveTo(x - 0.012, l * 0.9, x - 0.004, l * 0.3, x - 0.003, 0); sh.lineTo(x, 0); }
+    const g = new THREE.ShapeGeometry(sh, 8); g.rotateX(side > 0 ? Math.PI / 2 : -Math.PI / 2); return g; };
+  scene.traverse((o) => { const [l, r, b] = o.children; if (o.children.length !== 3 || !l.isMesh || l.geometry?.type !== 'PlaneGeometry' || l.geometry !== r.geometry) return; const fly = l.geometry.parameters.width < 0.08; l.geometry = wing(fly, 1); r.geometry = wing(fly, -1); r.scale.x = 1; if (fly) { o.scale.setScalar(1.25); b.scale.set(0.7, 0.55, 0.7); } else l.material.opacity = 0.5; });
+  // ---- skin and silk: seams in the figures' shading are ironed out
+  for (const f of S.figs) f.root.traverse((o) => { if (!o.isSkinnedMesh) return; const p = o.geometry.attributes.position, nn = o.geometry.attributes.normal, by = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), acc = [];
+    for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) * 2000)},${Math.round(p.getY(i) * 2000)},${Math.round(p.getZ(i) * 2000)}`; let e = by.get(k); if (!e) by.set(k, e = new THREE.Vector3()); e.add(a.fromBufferAttribute(nn, i)); acc.push(e); }
+    const out = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { b.fromBufferAttribute(nn, i); a.copy(acc[i]).normalize(); if (a.dot(b) < 0.25 || !a.lengthSq()) a.copy(b); a.toArray(out, i * 3); } o.geometry.setAttribute('normal', new THREE.BufferAttribute(out, 3)); });
   // ---- floor: dark polished boards under the table
   const fc = document.createElement('canvas'); fc.width = fc.height = 1024; const g = fc.getContext('2d'); g.fillStyle = '#5a3320'; g.fillRect(0, 0, 1024, 1024);
   for (let y = 0; y < 16; y++) for (let k = -1; k < 4; k++) { const x = k * 340 + (y % 3) * 118; g.fillStyle = `hsl(${17 + R() * 8},${40 + R() * 12}%,${19 + R() * 9}%)`; g.fillRect(x, y * 64, 338, 62); for (let j = 0; j < 26; j++) { g.fillStyle = `rgba(${R() > 0.5 ? '255,205,150' : '10,4,0'},${0.02 + R() * 0.05})`; g.fillRect(x + R() * 200, y * 64 + R() * 60, 60 + R() * 130, 1 + R() * 1.5); } }
@@ -144,7 +154,8 @@ export function beautify(S, { quality }) {
     S.leafy = s; grassM.color.setHex({ spring: 0x86b04c, summer: 0x6a9a3c, autumn: 0xb09a4a, winter: 0x8d9070 }[s] || 0x6a9a3c); if (settled > 0.5) grassM.color.lerp(c.setHex(0xffffff), 0.65);
     const w = { spring: 0xa2cc58, summer: 0x7fa64a, autumn: 0xc9a63c, winter: 0x9a9c86 }[s]; P.swayMats.forEach((k, i) => { if (i > 1) k.color.setHex(w); }); crownM?.color.setHex(w).multiplyScalar(0.85); }
   P.swayMats.forEach((m, i) => { m.emissive.setHex(i === 1 ? 0x2c4a14 : i ? 0x24380e : 0x1a2a08); });
+  const leaves = [...P.swayMats]; scene.traverse((o) => { const k = o.material, hx = k?.color?.getHex?.(); if (o.isMesh && k.emissive && (hx === 0x4f8a3a || hx === 0x5f7f3a || k === P.lilies.group.children[0].material) && !leaves.includes(k)) { k.emissive.setHex(0x1c3c12); leaves.push(k); } });
   /** Light that shines through leaves by day, none at night. */
-  function daily(dt) { drift(dt); const d = 0.15 + atmo.state.day * 0.85; for (const m of P.swayMats) m.emissiveIntensity = d; }
+  function daily(dt) { drift(dt); const A = atmo.state; haze.value = 1 - Math.min(0.85, Math.max(A.mist, A.rain * 0.85, A.snow * 0.35)); const d = 0.15 + atmo.state.day * 0.85; for (const m of leaves) m.emissiveIntensity = d; }
   return { mirror, season, daily };
 }
