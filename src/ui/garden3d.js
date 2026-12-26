@@ -1114,6 +1114,7 @@ export async function createGarden(canvas, { quality = 'high', base = '' } = {})
     }
     for (const fp of Object.values(state.cast)) fp.update?.(dt);
     // camera
+    if (state.stage) { state.stage(t, dt); sky.position.copy(camera.position); return; } // watch mode (src/watch) directs and draws the view itself
     if (state.mode === 'relax') {
       // slow cinematic shots that dissolve into each other
       const SHOT = 30, idx = Math.floor(t / SHOT) % SHOTS.length, u = t % SHOT;
@@ -1190,5 +1191,7 @@ export async function createGarden(canvas, { quality = 'high', base = '' } = {})
     atmosphere: atmo.state,
     stop, start, resize,
     get time() { return t; },
+    /** Watch mode only (src/watch): the scene's own pieces, so it can direct the camera and lay out a real game. */
+    parts: { scene, camera, renderer, state, figures, pav, atmo, water, shore, plums, trees, props, parts, myStool, placeAround, ripple, sky, aimBone, swayMats, lilies, mountains: mountains.userData.mats, FLOOR, TABLE_H },
   };
 }

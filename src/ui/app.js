@@ -100,4 +100,5 @@ export function start() {
   }
 }
 
-start();
+// ?watch=1: the game plays itself (src/watch). Nothing else of the app starts, so the player's profile and game are untouched.
+if (/[?&]watch=1\b/.test(location.search)) import('../watch/watch.js').catch((e) => console.error(e)); else start();
