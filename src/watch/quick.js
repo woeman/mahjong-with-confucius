@@ -43,6 +43,7 @@ const CSS = `
 .modal-back .modal-actions,.modal-back .he-review,.modal-back .retry-note,.modal-back details,.modal-back .history,.modal-back .he-summary,.modal-back .small.muted,.modal-back .bubble,.modal-back .hand-end>.mei-says{display:none!important}
 .modal-back .he-hand .tile svg{width:3.05vw;height:auto}
 .modal-back .bill .ex{display:none!important}.modal-back .bill td{font-size:1.22em;padding:.28em .2em}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.modal-back .modal{padding:8px 14px!important}.modal-back .bill td{font-size:1em;padding:.12em .2em}.modal-back .he-hand{margin:2px 0!important;padding:5px!important}.modal-back .he-hand .tile svg{width:2.6vw}.modal-back .modal-title{margin:0 0 2px!important}}
 @media (max-aspect-ratio:1/1){
 .w-play .hand-row{gap:.8vw}.w-play .hand-tile svg{width:12.3vw}.w-play .me{bottom:2.5vh}
 .w-play .me-info{left:3vw;bottom:21.5vh;max-width:94vw}.w-play .me-info .tile svg{width:5.4vw}.w-play .me-info .tile.claimed svg{width:7.2vw}
