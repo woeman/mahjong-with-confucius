@@ -157,5 +157,8 @@ export function beautify(S, { quality }) {
   const leaves = [...P.swayMats]; scene.traverse((o) => { const k = o.material, hx = k?.color?.getHex?.(); if (o.isMesh && k.emissive && (hx === 0x4f8a3a || hx === 0x5f7f3a || k === P.lilies.group.children[0].material) && !leaves.includes(k)) { k.emissive.setHex(0x1c3c12); leaves.push(k); } });
   /** Light that shines through leaves by day, none at night. */
   function daily(dt) { drift(dt); const A = atmo.state; haze.value = 1 - Math.min(0.85, Math.max(A.mist, A.rain * 0.85, A.snow * 0.35)); const d = 0.15 + atmo.state.day * 0.85; for (const m of leaves) m.emissiveIntensity = d; }
-  return { mirror, season, daily };
+  // the little boat drifts where it likes; it stays out of a shot that starts right beside it
+  let boat = null; scene.traverse((o) => { if (o.isMesh && o.material.emissive?.getHex?.() === 0xff6030) { boat = o; while (boat.parent && boat.parent !== scene) boat = boat.parent; } });
+  function clear() { if (boat) boat.visible = boat.position.distanceTo(camera.position) > 7.5; }
+  return { mirror, season, daily, clear };
 }

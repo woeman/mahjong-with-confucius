@@ -20,7 +20,7 @@ export function rigs(S) {
       o.l.set(Math.sin(s) * 0.7, TABLE + 0.17, Math.cos(s) * 0.7); o.fov = fit(fov, 1.778, 56); o.float = 0.004;
     },
     /** Over the winner's own row, looking down at the open hand. */
-    reveal: (p) => (u, o) => { const s = p * Math.PI / 2, n = tall(), k = Math.min(1, u / 7) * 0.05, g = s + 0.05 - u * 0.008; o.p.set(Math.sin(g) * 0.88, TABLE + (n ? 1.16 : 0.5) - k, Math.cos(g) * 0.88); o.l.set(Math.sin(s) * 0.47, TABLE, Math.cos(s) * 0.47); o.fov = n ? 73 : fit(42, 1.778, 64); o.float = 0.002; },
+    reveal: (p) => (u, o) => { const s = p * Math.PI / 2, n = tall(), k = Math.min(1, u / 7) * 0.05, g = s + 0.05 - u * 0.008; o.p.set(Math.sin(g) * 0.88, TABLE + (n ? 1.16 : 0.5) - k, Math.cos(g) * 0.88); o.l.set(Math.sin(s) * 0.47, TABLE, Math.cos(s) * 0.47); o.fov = n ? 73 : fit(39, 1.778, 64); o.float = 0.002; },
     /** Behind the play screen: the three sages and the garden in the upper half. */
     behind: () => (u, o) => { const n = tall(); o.p.set(Math.sin(u * 0.09) * 0.2, TABLE + 0.42, 1.42); o.l.set(Math.sin(u * 0.09) * 0.05, TABLE - (n ? 0.1 : 0.2), 0); o.fov = fit(52, 1.778, 74); o.float = 0.006; },
     /** Inside the pavilion, all four at the table. */

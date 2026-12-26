@@ -112,12 +112,12 @@ export async function createStage(canvas, { quality, K }) {
   }
 
   // -------- the camera: named rigs, eased from one to the next round the table (never through anybody)
-  const rig = { cur: null, t0: 0, old: null, oldT0: 0, s0: 0, dur: 0 };
+  let fresh = false; const rig = { cur: null, t0: 0, old: null, oldT0: 0, s0: 0, dur: 0 };
   const aspect = () => camera.aspect;
   const fit = (fov, a = 1.778, most = 74) => { const k = Math.max(1, a / aspect()); return Math.min(most, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * k) * 180 / Math.PI); };
   S.fit = fit; S.V = V; S.aspect = aspect;
   /** shot(fn(u, out), glideSeconds): out = { p, l, fov, float } */
-  S.shot = (fn, glide = 0) => { rig.old = glide ? rig.cur : null; rig.oldT0 = rig.t0; rig.cur = fn; rig.t0 = S.time; rig.s0 = S.time; rig.dur = glide; };
+  S.shot = (fn, glide = 0) => { rig.old = glide ? rig.cur : null; rig.oldT0 = rig.t0; rig.cur = fn; rig.t0 = S.time; rig.s0 = S.time; rig.dur = glide; fresh = !glide; };
   S.gliding = () => rig.old && S.time - rig.s0 < rig.dur;
   const A = { p: V(), l: V(), fov: 40, float: 0.004 }, B = { p: V(), l: V(), fov: 40, float: 0.004 };
   const cyl = (v) => [Math.atan2(v.x, v.z), Math.hypot(v.x, v.z), v.y];
@@ -159,7 +159,7 @@ export async function createStage(canvas, { quality, K }) {
     let d = turnTo - turnNow; d = Math.atan2(Math.sin(d), Math.cos(d)); turnNow += d * (1 - Math.exp(-dt * 6)); disc.userData.hub.rotation.y = turnNow;
     const n = atmo.state.night; lamp.intensity = (8.5 + n * 2.2) * S.lampGain; bounce.intensity = 1.0 + n * 0.3; eye.position.copy(camera.position); eye.position.y += 0.35; eye.intensity = Math.hypot(eye.position.x, eye.position.z) < 3 ? 0.9 : 0; lamp.color.setRGB(1, 0.88 - n * 0.08, 0.72 - n * 0.16);
     if (P.pav.glow) P.pav.glow.intensity *= 0.45;
-    view(); S.after?.(dt);
+    view(); if (fresh) { fresh = false; look.clear(); } S.after?.(dt);
     look.daily(dt); camera.updateMatrixWorld(); look.mirror(A.float > 0.01 || S.mirror ? 1 : 3);
     renderer.render(scene, camera);
   };
