@@ -89,11 +89,12 @@ export function beautify(S, { quality }) {
     const im = new THREE.InstancedMesh(g, o.material, n); im.userData.fine = true; for (let i = 0; i < n; i++) { o.getMatrixAt(i % was, mm); mm.decompose(v, qq, sc); v.x += (R() - 0.5) * 0.5; v.z += (R() - 0.5) * 0.5; sc.y *= 0.75 + R() * 0.45; mm.compose(v, qq, sc); im.setMatrixAt(i, mm); im.setColorAt(i, cc.setHSL(0.22 + R() * 0.05, 0.5, 0.45 + R() * 0.4)); }
     S.later = S.later || []; S.later.push(() => { o.parent.add(im); o.visible = false; }); });
   S.later?.forEach((f) => f());
-  const rockish = new Set([0x9c978c, 0x77736b, 0x8d877b, 0x6f6a60]), crowns = new Set(P.trees.userData.mats), seen = {};
+  let crownM = null; const rockish = new Set([0x9c978c, 0x77736b, 0x8d877b, 0x6f6a60]), crowns = new Set(P.trees.userData.mats), seen = {};
   scene.traverse((o) => {
     if (!o.isMesh || o.isSkinnedMesh) return; const c = o.material.color?.getHex?.(); seen[c?.toString(16)] = o.name || o.type;
     if (o.isInstancedMesh) return;
     if (rockish.has(c)) { o.geometry = smooth(o.geometry); detail(o.material, `float a = bn(vW * 2.1) * 0.6 + bn(vW * 7.0) * 0.4; diffuseColor.rgb *= 0.58 + a * 0.75; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.24, 0.10), smoothstep(0.55, 0.8, bn(vW * 1.3 + 9.0)) * 0.55 * smoothstep(3.5, 0.2, vW.y));`); }
+    if (c === 0x6f9a42) crownM = o.material;
     if (crowns.has(o.material) || c === 0x6f9a42) { o.geometry = smooth(o.geometry); detail(o.material, `float a = bn(vW * 3.2) * 0.55 + bn(vW * 9.0) * 0.45; diffuseColor.rgb *= 0.45 + a * 1.05;`, 'normal = normalize(normal + (vec3(bn(vWd * 5.0), bn(vWd * 5.0 + 31.0), bn(vWd * 5.0 + 57.0)) - 0.5) * 1.5);'); }
   });
   S.seen = seen;
@@ -122,11 +123,13 @@ export function beautify(S, { quality }) {
     for (let i = 0; i < n; i++) { old.getMatrixAt(i % old.count, m); v.setFromMatrixPosition(m); v.x += (R() - 0.5) * 0.55; v.y += (R() - 0.5) * 0.5; v.z += (R() - 0.5) * 0.55; const s = 0.7 + R() * 0.8; m.compose(v, q.setFromEuler(e.set(R() * 6, R() * 6, R() * 6)), new THREE.Vector3(s, s, s)); im.setMatrixAt(i, m); im.setColorAt(i, c.setHSL(0.955 + R() * 0.03, 0.55 + R() * 0.3, 0.72 + R() * 0.2)); }
     old.visible = false; tree.add(im);
   }
+  // ---- rain and snow stay outside the roof
+  scene.traverse((o) => { const m = o.material; if (!(o.isPoints || o.isLineSegments) || !m?.uniforms?.uAmt) return; m.vertexShader = m.vertexShader.replace(/vA = smoothstep\(([^;]*);/, 'vA = smoothstep($1; { vec3 wo = (modelMatrix * vec4(p, 1.0)).xyz; if (length(wo.xz) < 3.35 && wo.y < 4.8) vA = 0.0; }'); m.needsUpdate = true; });
   // ---- floor: dark polished boards under the table
   const fc = document.createElement('canvas'); fc.width = fc.height = 1024; const g = fc.getContext('2d'); g.fillStyle = '#5a3320'; g.fillRect(0, 0, 1024, 1024);
   for (let y = 0; y < 16; y++) for (let k = -1; k < 4; k++) { const x = k * 340 + (y % 3) * 118; g.fillStyle = `hsl(${17 + R() * 8},${40 + R() * 12}%,${19 + R() * 9}%)`; g.fillRect(x, y * 64, 338, 62); for (let j = 0; j < 26; j++) { g.fillStyle = `rgba(${R() > 0.5 ? '255,205,150' : '10,4,0'},${0.02 + R() * 0.05})`; g.fillRect(x + R() * 200, y * 64 + R() * 60, 60 + R() * 130, 1 + R() * 1.5); } }
   const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.anisotropy = 8;
-  S.floor.material = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.5 });
+  S.floor.material = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.55, color: 0xa89a90 });
 
   // ---- a win: gold leaf and red petals drift down round the table
   const pn = 130, conf = new THREE.InstancedMesh(new THREE.CircleGeometry(0.011, 7).scale(1, 0.62, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.35, metalness: 0.35, emissive: 0x30100a }), pn), cs = []; conf.frustumCulled = false; conf.visible = false; scene.add(conf);
@@ -138,7 +141,8 @@ export function beautify(S, { quality }) {
 
   /** Season and snow for the added plants. */
   function season(s, settled) {
-    S.leafy = s; grassM.color.setHex({ spring: 0x86b04c, summer: 0x6a9a3c, autumn: 0xb09a4a, winter: 0x8d9070 }[s] || 0x6a9a3c); if (settled > 0.5) grassM.color.lerp(c.setHex(0xffffff), 0.65); }
+    S.leafy = s; grassM.color.setHex({ spring: 0x86b04c, summer: 0x6a9a3c, autumn: 0xb09a4a, winter: 0x8d9070 }[s] || 0x6a9a3c); if (settled > 0.5) grassM.color.lerp(c.setHex(0xffffff), 0.65);
+    const w = { spring: 0xa2cc58, summer: 0x7fa64a, autumn: 0xc9a63c, winter: 0x9a9c86 }[s]; P.swayMats.forEach((k, i) => { if (i > 1) k.color.setHex(w); }); crownM?.color.setHex(w).multiplyScalar(0.85); }
   P.swayMats.forEach((m, i) => { m.emissive.setHex(i === 1 ? 0x2c4a14 : i ? 0x24380e : 0x1a2a08); });
   /** Light that shines through leaves by day, none at night. */
   function daily(dt) { drift(dt); const d = 0.15 + atmo.state.day * 0.85; for (const m of P.swayMats) m.emissiveIntensity = d; }

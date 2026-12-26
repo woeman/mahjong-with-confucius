@@ -101,7 +101,7 @@ async function newGame(cfg, ctx) {
 
 /** Keep the running game on the device after every move (not guided games). */
 function persist(S) {
-  if (!S || S.guide || S.finished) return;
+  if (!S || S.guide || S.watch || S.finished) return; // watch mode (src/watch) never saves
   saveGame({ seed: S.seed, players: S.players, cfg: S.cfg, actions: S.actions, showAll: S.showAll, trainingUsed: S.trainingUsed,
     statsDoneFor: S.statsDoneFor, hand: S.game.state.handNumber });
 }
@@ -640,6 +640,7 @@ function renderTable(main, ctx) {
           if (st.turn === HUMAN) { draw(); guideHuman(); revealActions(); if (!G && game.legalActions(HUMAN).some((x) => x.type === 'win')) speak('Your hand is complete. Tap Win!'); break; }
           draw();
           await sleep(delay());
+          if (S.hold) await S.hold(); // watch mode paused
           if (!alive) break;
           aiAct(st.turn);
           continue;
@@ -961,6 +962,9 @@ export async function render(main, params, ctx) {
   renderSetup(main, ctx);
   return () => {};
 }
+
+/** Watch mode (src/watch): show this table for a game it brings along, with a throwaway profile in ctx.store. */
+export function renderWatchTable(main, ctx, game) { session = game; return renderTable(main, ctx); }
 
 // test hook (used by screenshots / Playwright checks only)
 export const _debug = { get session() { return session; } };

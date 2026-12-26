@@ -2,6 +2,7 @@
 import { createStage } from './stage.js';
 import { rigs } from './shots.js';
 import { deal, play, NAMES } from './hand.js';
+import { quickHand } from './quick.js';
 import { SAYINGS } from '../learn/sayings.js';
 
 function lowPower() { const mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency; return (mem && mem <= 3) || (cores && cores <= 2) || !!navigator.connection?.saveData; }
@@ -37,10 +38,10 @@ function director(S, hand) {
     turn: (p, n) => {
       if (n === 1) return go('seat', T.seat(), 2.2);
       const t = S.time - since;
-      if (cur === 'seat' && t > 11 && p === 1) { // off my turn: look somewhere else for a round
+      if (cur === 'seat' && t > 8.5 && p === 1) { // off my turn: look somewhere else for a round
         const k = kind++ % 5; used = n;
         if (k === 0) go('sage', T.sage(1)); else if (k === 1) go('high', T.high({ a: 0.35 }), 2); else if (k === 2) go('sage', T.sage(2, { off: 0.3 })); else if (k === 3) go('low', T.low({ a: 0.7 }), 2); else go('sage', T.sage(3, { off: -0.42 }));
-      } else if (cur !== 'seat' && p === 0 && t > 2.5) go('seat', T.seat(), 1.6);
+      } else if (cur !== 'seat' && p === 0 && t > 2.5) go('seat', T.seat({ side: [0.13, -0.13, 0][kind % 3], push: 0.8 }), 1.6);
     },
     claim: (p) => { if (p && cur === 'seat' && S.time - since > 4) go('sage', T.sage(p, { off: p === 3 ? -0.42 : 0.42 }), 1.1); },
     ready: () => {},
@@ -95,7 +96,7 @@ const LAKE = (S, K) => { const { orbit, move } = S.rig.garden; return [
     before: [[move([7.4, 1.1, 7.4], [6.2, 1.5, 6.6], [0, 1.8, 0], [0, 1.6, 0], 10, 42), 9], [move([-13.4, 1.5, -8.6], [-11.6, 1.9, -8.4], [0, 1.5, 0], [0.4, 1.5, 0], 10), 8]],
     hand: { seed: 2534 }, after: [[move([-6.4, 0.7, 6.6], [-6.9, 0.9, 7.4], [1.5, 1.7, -1], [1.0, 1.7, -1], 9, 44), 5]] }),
   () => sitting(S, K, { sky: { hour: 21.6, weather: 'clear', season: 'summer' }, wash: 4,
-    before: [[move([4.4, 0.75, 14.6], [2.2, 1.0, 13.2], [-4.4, 2.3, 0], [-3.2, 2.0, 0], 11, 44), 9.5, { quote: 'Zhuangzi, Autumn Floods' }]],
+    before: [[move([-7.9, 0.7, -9.6], [-6.7, 1.0, -8.8], [0.5, 3.1, 0], [0.4, 2.9, 0], 11, 48), 8.5], [move([4.4, 0.75, 14.6], [2.2, 1.0, 13.2], [-4.4, 2.3, 0], [-3.2, 2.0, 0], 11, 44), 9.5, { quote: 'Zhuangzi, Autumn Floods' }]],
     hand: { seed: 2757 }, after: [[orbit(2.5, 0.03, 9, 0.8, 2.1, 42), 5]] }),
   () => sitting(S, K, { sky: { hour: 17.1, weather: 'clear', season: 'autumn', drift: 0.008 },
     before: [[move([-5.4, 0.7, 13.2], [-3.4, 0.95, 11.6], [1.2, 2.3, 0], [0.8, 2.1, 0], 11, 35), 9.5], [move([17, 9.4, 15], [13.6, 7.4, 13], [0, 0.6, 0], [0, 0.9, 0], 10, 34), 8]],
@@ -107,20 +108,24 @@ const LAKE = (S, K) => { const { orbit, move } = S.rig.garden; return [
 
 const BIG = (S, K) => { const { move } = S.rig.garden; return [
   () => sitting(S, K, { sky: { hour: 17.7, weather: 'clear', season: 'autumn' }, before: [[move([-4.2, 0.8, 12.4], [-2.6, 1.0, 10.4], [1, 2.2, 0], [0.5, 1.9, 0], 7, 34), 5.5]], hand: { seed: 31127, pace: 0.86 } }),
-  () => sitting(S, K, { sky: { hour: 22.4, weather: 'clear', season: 'spring' }, before: [[move([-9, 0.6, 9.6], [-7.2, 0.9, 8.2], [0.4, 2.0, 0], [0.2, 1.8, 0], 7, 38), 5.5]], hand: { seed: 32167, pace: 0.86, hold: 6 }, after: [[S.rig.table.room({ a: 0.5, r: 2.25, h: 1.3 }), 6]] }),
+  () => sitting(S, K, { sky: { hour: 22.4, weather: 'clear', season: 'spring' }, before: [[move([-7.4, 0.7, -10], [-6.6, 0.9, -9.2], [0.7, 3.2, 0], [0.6, 3.0, 0], 8, 48), 6]], hand: { seed: 32167, pace: 0.86, hold: 6 }, after: [[S.rig.table.room({ a: 0.5, r: 2.25, h: 1.3 }), 6]] }),
 ]; };
 
 const GARDEN = (S, K) => { const { orbit, move } = S.rig.garden, { room, sage } = S.rig.table;
-  const quiet = (sky, list) => async () => { S.sky(sky); S.tiles.show(false); let n = 0; S.tick = () => { if (S.time > n) { const f = S.figs[Math.floor(Math.random() * 4)]; if (n && f.kind === 'idle') f.play(Math.random() < 0.7 ? 'talk' : 'bow'); n = S.time + 5 + Math.random() * 4; } }; await views(S, K, list); S.tick = null; };
+  const quiet = (sky, list) => async () => { S.sky(sky); S.tiles.show(true); S.tiles.park(); let n = 0; S.tick = () => { if (S.time > n) { const f = S.figs[Math.floor(Math.random() * 4)]; if (n && f.kind === 'idle') f.play(Math.random() < 0.7 ? 'talk' : 'bow'); n = S.time + 5 + Math.random() * 4; } }; await views(S, K, list); S.tick = null; };
   return [
     quiet({ hour: 6.3, weather: 'mist', season: 'spring', drift: 0.03 }, [[move([13, 1.0, 10], [9.4, 1.5, 7.8], [-1, 2.3, 0], [0, 1.9, 0], 13), 12], [room({ a: -0.6, turn: 0.035 }), 10], [move([-8.6, 0.4, 9.6], [-6.4, 0.8, 7.6], [0.4, 2.0, 0], [0.2, 1.7, 0], 14, 40), 13, { quote: 'Zhuangzi, Discussion on Making All Things Equal' }]]),
-    quiet({ hour: 15, weather: 'rain', season: 'summer' }, [[move([-13.4, 1.4, -8.6], [-10.8, 1.9, -7.8], [0, 1.5, 0], [0.4, 1.5, 0], 13), 12, { quote: 'Daodejing 8' }], [room({ a: 2.4, turn: -0.035 }), 10], [move([7.8, 1.0, 7.8], [5.8, 1.5, 6.2], [0, 1.8, 0], [0, 1.6, 0], 12, 42), 11]]),
+    quiet({ hour: 15, weather: 'rain', season: 'summer' }, [[move([-13.4, 1.4, -8.6], [-10.8, 1.9, -7.8], [0, 1.5, 0], [0.4, 1.5, 0], 13), 12, { quote: 'Daodejing 8' }], [move([-12.9, 0.7, -8.4], [-12.0, 0.95, -8.0], [-9.6, 0.95, -5.0], [-8.4, 1.05, -4.4], 11, 34), 9], [room({ a: 2.4, turn: -0.035 }), 9], [move([7.8, 1.0, 7.8], [5.8, 1.5, 6.2], [0, 1.8, 0], [0, 1.6, 0], 12, 42), 11]]),
     quiet({ hour: 16.7, weather: 'clear', season: 'autumn', drift: 0.05 }, [[move([17, 9.4, 15], [12.2, 6.2, 11.4], [0, 0.6, 0], [0, 1.0, 0], 13, 34), 12], [move([-5.6, 0.7, 13.4], [-2.6, 1.0, 10.6], [1.2, 2.3, 0], [0.6, 2.0, 0], 14, 35), 13, { quote: 'Analects 6.23' }], [room({ a: 0.5, turn: 0.03 }), 10]]),
     quiet({ hour: 20.2, weather: 'snow', season: 'winter', settled: 1 }, [[move([1.8, 0.8, -13.2], [0.2, 1.1, -10.6], [0, 2.7, 0], [0, 2.3, 0], 14), 13, { quote: 'Diamond Sutra' }], [room({ a: 3.6, turn: 0.03 }), 10], [orbit(0.72, 0.03, 11, 3.2, 1.2, 36, { rise: 0.2, inward: -0.22 }), 13]]),
   ]; };
 
+const QUICK = (S, K) => { const back = (sky, seed, pace) => async () => { S.sky(sky); S.tiles.show(false); S.alone = true; S.shot(S.rig.table.behind(), 0); await S.wait(1.2); await quickHand(S, K, { seed, pace }); };
+  return [back({ hour: 17.3, weather: 'clear', season: 'autumn' }, 21205, 0.9), back({ hour: 20.2, weather: 'snow', season: 'winter', settled: 1 }, 20884, 0.85), back({ hour: 7.2, weather: 'clear', season: 'spring' }, 3006, 0.85)]; };
+
 export const STYLES = {
   lake: { title: 'Four sages, five hands', chapters: ['Spring morning', 'Summer rain', 'Fireflies', 'Golden autumn', 'First snow'].map((title) => ({ title, seconds: 100 })), run: (cx) => runChapters(cx, (S) => LAKE(S, cx.K)) },
   big: { title: 'Two great hands', chapters: ['All one suit', 'Thirteen orphans'].map((title) => ({ title, seconds: 80 })), run: (cx) => runChapters(cx, (S) => BIG(S, cx.K)) },
+  quick: { title: 'Quick hands', chapters: ['One suit', 'Lucky fourth', 'Nine faan'].map((title) => ({ title, seconds: 45 })), run: (cx) => runChapters(cx, (S) => QUICK(S, cx.K)) },
   garden: { title: 'The garden', chapters: ['Spring', 'Summer', 'Autumn', 'Winter'].map((title) => ({ title, seconds: 36 })), run: (cx) => runChapters(cx, (S) => GARDEN(S, cx.K)) },
 };

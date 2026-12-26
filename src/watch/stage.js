@@ -64,7 +64,7 @@ export async function createStage(canvas, { quality, K }) {
   S.wait = (s) => new Promise((ok) => waits.add({ at: S.time + s, ok }));
   S.stopAll = () => waits.clear();
   let paused = false;
-  S.pause = (on) => { paused = on; if (on) ctl.stop(); else ctl.start(); };
+  S.pause = (on) => { paused = on; document.body.classList.toggle('w-hold', on); if (on) ctl.stop(); else ctl.start(); };
 
   const look = beautify(S, { quality });
 
@@ -136,13 +136,13 @@ export async function createStage(canvas, { quality, K }) {
     camera.position.copy(A.p); camera.up.set(Math.sin(t * 0.23) * k * 0.25, 1, 0); camera.lookAt(A.l);
     if (Math.abs(camera.fov - A.fov) > 0.001) { camera.fov = A.fov; camera.updateProjectionMatrix(); }
     // whoever's seat the camera is sitting in steps out of the picture
-    if (hideNear) figs.forEach((g) => { const dx = camera.position.x - g.root.position.x, dz = camera.position.z - g.root.position.z, y = camera.position.y - FLOOR; g.root.visible = !(Math.hypot(dx, dz) < 0.62 && y < 1.5); });
+    if (hideNear) figs.forEach((g) => { const dx = camera.position.x - g.root.position.x, dz = camera.position.z - g.root.position.z, y = camera.position.y - FLOOR; g.root.visible = !(Math.hypot(dx, dz) < 0.62 && y < 1.5) && !(S.alone && g === figs[0]); });
   }
 
   // -------- picture quality steps down by itself if frames run slow
-  let slow = 0, ratio = renderer.getPixelRatio(), frames = 0;
+  let slow = 0, ratio = Math.min(1.5, renderer.getPixelRatio()), frames = 0; renderer.setPixelRatio(ratio); ctl.resize();
   function govern(raw) {
-    if (++frames < 60) return; slow = slow * 0.97 + (raw > 0.034 ? 0.03 : 0);
+    if (++frames < 60) return; slow = slow * 0.97 + (raw > 0.03 ? 0.03 : 0);
     if (slow > 0.6 && ratio > 0.7) { ratio = Math.max(0.7, ratio * 0.85); renderer.setPixelRatio(ratio); ctl.resize(); slow = 0; frames = 0; }
   }
   let turnTo = 0, turnNow = 0; S.point = (p) => { turnTo = p * Math.PI / 2; };

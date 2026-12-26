@@ -31,6 +31,7 @@ body.watching::before{display:none!important}
 .w-call i{font:italic 400 clamp(14px,1.35vw,26px)/1.2 Georgia,serif;letter-spacing:.06em;margin-top:.15em}
 .w-call.big{animation-duration:2.7s}.w-call.big b{font-size:clamp(70px,11vw,212px);letter-spacing:.08em}
 @keyframes wcall{0%{opacity:0;scale:1.65;filter:blur(8px)}16%{opacity:1;scale:1;filter:none}74%{opacity:1;scale:1.03}100%{opacity:0;scale:1.09}}
+body.w-hold *{animation-play-state:paused!important}
 @media (max-aspect-ratio:1/1){.w-cap{max-width:88vw}}`;
   document.head.append(css);
   document.body.classList.add('watching');
